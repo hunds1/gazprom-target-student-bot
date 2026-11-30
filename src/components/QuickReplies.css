@@ -1,0 +1,75 @@
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+.quick-reply-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 20px;
+  background-color: #f0f0f0;
+  color: #000;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.quick-reply-button:hover {
+  background-color: #e0e0e0;
+  transform: translateY(-1px);
+}
+
+.quick-reply-button:active {
+  transform: translateY(0);
+}
+
+.quick-reply-button.priority {
+  background-color: #0055A5;
+  color: #fff;
+  font-weight: 600;
+}
+
+.quick-reply-button.priority:hover {
+  background-color: #004488;
+}
+
+.button-icon {
+  font-size: 16px;
+}
+
+.button-text {
+  flex: 1;
+}
+
+/* Тёмная тема */
+@media (prefers-color-scheme: dark) {
+  .quick-reply-button {
+    background-color: #3a3a3a;
+    color: #fff;
+  }
+  
+  .quick-reply-button:hover {
+    background-color: #4a4a4a;
+  }
+}
+
+/* Адаптив для мобильных */
+@media (max-width: 480px) {
+  .quick-replies {
+    gap: 6px;
+    padding: 8px;
+  }
+  
+  .quick-reply-button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}

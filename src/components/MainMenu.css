@@ -1,0 +1,56 @@
+.main-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+  background-color: #fff;
+  min-height: 100%;
+}
+
+.main-menu-header {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.main-menu-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0055A5;
+  margin: 0 0 8px 0;
+  line-height: 1.3;
+}
+
+.main-menu-subtitle {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+}
+
+/* Тёмная тема */
+@media (prefers-color-scheme: dark) {
+  .main-menu {
+    background-color: #1a1a1a;
+  }
+  
+  .main-menu-title {
+    color: #4a9eff;
+  }
+  
+  .main-menu-subtitle {
+    color: #aaa;
+  }
+}
+
+/* Адаптив для мобильных */
+@media (max-width: 480px) {
+  .main-menu {
+    padding: 16px 12px;
+  }
+  
+  .main-menu-title {
+    font-size: 18px;
+  }
+  
+  .main-menu-subtitle {
+    font-size: 13px;
+  }
+}

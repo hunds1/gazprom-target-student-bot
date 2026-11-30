@@ -1,0 +1,178 @@
+.contact-info {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background-color: #fff;
+  padding: 16px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.contact-info-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.back-button {
+  align-self: flex-start;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #f0f0f0;
+  color: #0055A5;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.back-button:hover {
+  background-color: #e0e0e0;
+}
+
+.contact-info-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0055A5;
+  margin: 0;
+}
+
+.contact-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.contact-info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #333;
+  margin: 0;
+}
+
+.section-subtitle {
+  font-size: 14px;
+  color: #666;
+  margin: 0;
+}
+
+.section-description {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.section-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.section-text {
+  font-size: 14px;
+  color: #555;
+  margin: 0;
+}
+
+.contact-button {
+  align-self: flex-start;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  background-color: #0055A5;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.contact-button.available:hover {
+  background-color: #004488;
+}
+
+.contact-button.disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+/* Тёмная тема */
+@media (prefers-color-scheme: dark) {
+  .contact-info {
+    background-color: #1a1a1a;
+  }
+  
+  .back-button {
+    background-color: #3a3a3a;
+    color: #4a9eff;
+  }
+  
+  .back-button:hover {
+    background-color: #4a4a4a;
+  }
+  
+  .contact-info-title {
+    color: #4a9eff;
+  }
+  
+  .section-title {
+    color: #fff;
+  }
+  
+  .section-subtitle {
+    color: #aaa;
+  }
+  
+  .section-description {
+    color: #ccc;
+  }
+  
+  .section-heading {
+    color: #fff;
+  }
+  
+  .section-text {
+    color: #ccc;
+  }
+  
+  .contact-button.available {
+    background-color: #4a9eff;
+  }
+  
+  .contact-button.available:hover {
+    background-color: #3a8eef;
+  }
+  
+  .contact-button.disabled {
+    background-color: #4a4a4a;
+  }
+}
+
+/* Адаптив для мобильных */
+@media (max-width: 480px) {
+  .contact-info {
+    padding: 12px;
+  }
+  
+  .contact-info-title {
+    font-size: 18px;
+  }
+  
+  .section-title {
+    font-size: 16px;
+  }
+  
+  .contact-button {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+}
