@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useMemo } from 'react';
 import { PracticeFormData } from '../types';
 import {
   validateFullName,
@@ -38,8 +38,8 @@ const defaultValues: PracticeFormData = {
  * Обеспечивает валидацию, управление состоянием и сохранение в localStorage
  */
 export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps): UsePracticeFormReturn {
-  const initialValues = { ...defaultValues, ...initial };
-  
+  const initialValues = useMemo(() => ({ ...defaultValues, ...initial }), [initial]);
+
   const [values, setValues] = useState<PracticeFormData>(initialValues);
   const [errors, setErrors] = useState<Partial<Record<keyof PracticeFormData, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof PracticeFormData, boolean>>>({});
@@ -48,33 +48,40 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
 
   const validateField = useCallback((field: keyof PracticeFormData, value: string | number): string | undefined => {
     switch (field) {
-      case 'fullName':
+      case 'fullName': {
         const fullNameResult = validateFullName(String(value));
         return fullNameResult.valid ? undefined : fullNameResult.error;
-      
-      case 'course':
+      }
+
+      case 'course': {
         const courseResult = validateCourse(String(value));
         return courseResult.valid ? undefined : courseResult.error;
-      
-      case 'direction':
+      }
+
+      case 'direction': {
         const directionResult = validateDirection(String(value));
         return directionResult.valid ? undefined : directionResult.error;
-      
+      }
+
       case 'startDate':
       case 'endDate':
         // Валидация периода происходит при валидации обоих дат
         return undefined;
-      
-      case 'branchId':
+
+      case 'branchId': {
         const branchResult = validateBranch(Number(value));
         return branchResult.valid ? undefined : branchResult.error;
-      
+      }
+
       default:
         return undefined;
     }
   }, []);
 
-  const validateAll = useCallback((): boolean => {
+  const validateAll = useCallback((): {
+    valid: boolean;
+    errors: Partial<Record<keyof PracticeFormData, string>>;
+  } => {
     const newErrors: Partial<Record<keyof PracticeFormData, string>> = {};
 
     // Валидация ФИО
@@ -101,7 +108,7 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
     if (branchError) newErrors.branchId = branchError;
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return { valid: Object.keys(newErrors).length === 0, errors: newErrors };
   }, [values, validateField]);
 
   const setField = useCallback((field: keyof PracticeFormData, value: string | number) => {
@@ -127,15 +134,15 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
       branchId: true,
     });
 
-    const isValid = validateAll();
+    const { valid, errors: nextErrors } = validateAll();
 
-    if (!isValid) {
-      // Фокус на первое невалидное поле
-      const firstErrorField = Object.keys(errors)[0] as keyof PracticeFormData;
-      const element = fieldRefs.current[firstErrorField];
-      if (element) {
-        element.focus();
-      }
+    if (!valid) {
+      // Фокус на первое невалидное поле (по актуальным ошибкам)
+      const firstErrorField = Object.keys(nextErrors)[0] as keyof PracticeFormData;
+      const element =
+        fieldRefs.current[firstErrorField] ??
+        (document.getElementById(firstErrorField) as HTMLInputElement | HTMLSelectElement | null);
+      element?.focus();
       return;
     }
 
@@ -147,7 +154,7 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
     }
 
     onSubmit(values);
-  }, [errors, validateAll, values, onSubmit]);
+  }, [validateAll, values, onSubmit]);
 
   const reset = useCallback(() => {
     setValues(initialValues);

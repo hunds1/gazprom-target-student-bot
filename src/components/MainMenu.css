@@ -1,8 +1,10 @@
 .main-menu {
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
-  background-color: #fff;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  padding: 16px;
+  background-color: var(--vkui--color_background_content, #fff);
   min-height: 100%;
 }
 

@@ -49,11 +49,7 @@ export const DocsList: FC<DocsListProps> = ({ documents, onBack, onSelectDoc }) 
                 onChange={() => toggleDoc(doc.id)}
                 id={`doc-${doc.id}`}
               />
-              <label
-                htmlFor={`doc-${doc.id}`}
-                className="doc-title"
-                onClick={() => handleSelectDoc(doc.id)}
-              >
+              <label htmlFor={`doc-${doc.id}`} className="doc-title">
                 {doc.title}
               </label>
             </div>

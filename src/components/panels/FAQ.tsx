@@ -6,19 +6,18 @@ import './FAQ.css';
 export interface FAQProps {
   faq: FaqItem[];
   onBack: () => void;
-  onSelectFaq: (faqId: number) => void;
 }
 
 /**
- * Панель FAQ с аккордеоном и поиском
- * Поиск локальный через searchFaq из utils.ts
+ * Панель FAQ с аккордеоном и поиском.
+ * Ответ раскрывается прямо в карточке вопроса.
  */
-export const FAQ: FC<FAQProps> = ({ faq, onBack, onSelectFaq }) => {
+export const FAQ: FC<FAQProps> = ({ faq, onBack }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
 
-  const filteredFaq = searchQuery 
-    ? searchFaq(searchQuery, faq.length)?.map(r => r.item) || faq
+  const filteredFaq = searchQuery.trim()
+    ? searchFaq(searchQuery, faq.length)?.map((result) => result.item) ?? []
     : faq;
 
   const toggleExpand = (faqId: number) => {
@@ -29,10 +28,6 @@ export const FAQ: FC<FAQProps> = ({ faq, onBack, onSelectFaq }) => {
       newExpanded.add(faqId);
     }
     setExpandedItems(newExpanded);
-  };
-
-  const handleItemClick = (faqId: number) => {
-    onSelectFaq(faqId);
   };
 
   return (
@@ -79,16 +74,8 @@ export const FAQ: FC<FAQProps> = ({ faq, onBack, onSelectFaq }) => {
                 </span>
               </div>
               {expandedItems.has(item.id) && (
-                <div className="faq-answer">
-                  {item.answer}
-                </div>
+                <div className="faq-answer">{item.answer}</div>
               )}
-              <button
-                className="faq-details-button"
-                onClick={() => handleItemClick(item.id)}
-              >
-                Открыть отдельно
-              </button>
             </div>
           ))
         )}

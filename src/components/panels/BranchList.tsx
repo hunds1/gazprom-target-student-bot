@@ -88,11 +88,6 @@ export const BranchList: FC<BranchListProps> = ({ branches, onBack, onSelectBran
                     {spec}
                   </span>
                 ))}
-                {branch.specializations.length > 2 && (
-                  <span className="specialization-more">
-                    +{branch.specializations.length - 2}
-                  </span>
-                )}
               </div>
             </div>
           ))

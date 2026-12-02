@@ -5,15 +5,23 @@ import './PracticeForm.css';
 
 export interface PracticeFormProps {
   branches: Branch[];
+  initialBranchId?: number;
   onSubmit: (data: PracticeFormData) => void;
   onCancel: () => void;
+  onHome?: () => void;
 }
 
 /**
  * Форма заявки на практику с использованием хука usePracticeForm
  * Обеспечивает валидацию, доступность и сохранение в localStorage
  */
-export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCancel }) => {
+export const PracticeForm: FC<PracticeFormProps> = ({
+  branches,
+  initialBranchId,
+  onSubmit,
+  onCancel,
+  onHome,
+}) => {
   const {
     values,
     errors,
@@ -23,7 +31,10 @@ export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCanc
     handleBlur,
     handleSubmit,
     reset,
-  } = usePracticeForm({ onSubmit });
+  } = usePracticeForm({
+    initial: initialBranchId ? { branchId: initialBranchId } : {},
+    onSubmit,
+  });
 
   const handleFieldChange = (field: keyof PracticeFormData, value: string | number) => {
     setField(field, value);
@@ -37,6 +48,11 @@ export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCanc
   const handleCancel = () => {
     reset();
     onCancel();
+  };
+
+  const handleHome = () => {
+    reset();
+    onHome?.();
   };
 
   return (
@@ -121,9 +137,8 @@ export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCanc
         </label>
         <input
           id="startDate"
-          type="text"
+          type="date"
           className={`form-input ${touched.startDate && errors.startDate ? 'form-input--error' : ''}`}
-          placeholder="ДД.ММ.ГГГГ"
           value={values.startDate}
           onChange={(e) => handleFieldChange('startDate', e.target.value)}
           onBlur={() => handleBlur('startDate')}
@@ -143,9 +158,8 @@ export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCanc
         </label>
         <input
           id="endDate"
-          type="text"
+          type="date"
           className={`form-input ${touched.endDate && errors.endDate ? 'form-input--error' : ''}`}
-          placeholder="ДД.ММ.ГГГГ"
           value={values.endDate}
           onChange={(e) => handleFieldChange('endDate', e.target.value)}
           onBlur={() => handleBlur('endDate')}
@@ -194,6 +208,10 @@ export const PracticeForm: FC<PracticeFormProps> = ({ branches, onSubmit, onCanc
           Отправить заявку
         </button>
       </div>
+
+      <button type="button" className="form-home-button" onClick={handleHome}>
+        ← На главную
+      </button>
     </form>
   );
 };

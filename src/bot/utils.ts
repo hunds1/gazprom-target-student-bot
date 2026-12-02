@@ -73,7 +73,7 @@ export function searchFaq(query: string, limit: number = 3): SearchResult[] | nu
  * Сохранение черновика заявки в localStorage
  * @param data - данные формы практики
  */
-export function savePracticeDraft(data: any): void {
+export function savePracticeDraft(data: unknown): void {
   try {
     localStorage.setItem('practice_application_draft', JSON.stringify(data));
   } catch (error) {
@@ -85,7 +85,7 @@ export function savePracticeDraft(data: any): void {
  * Загрузка черновика заявки из localStorage
  * @returns данные черновика или null
  */
-export function loadPracticeDraft(): any | null {
+export function loadPracticeDraft(): unknown | null {
   try {
     const draft = localStorage.getItem('practice_application_draft');
     return draft ? JSON.parse(draft) : null;
@@ -116,13 +116,24 @@ export function validateFullName(fullName: string): { valid: boolean; error?: st
     return { valid: false, error: 'Введите ФИО' };
   }
 
-  const parts = fullName.trim().split(/\s+/);
+  const trimmed = fullName.trim();
+
+  // Только буквы (русские/латиница), пробелы и дефисы
+  if (!/^[А-Яа-яЁёA-Za-z\s-]+$/.test(trimmed)) {
+    return { valid: false, error: 'ФИО должно содержать только буквы, пробелы и дефисы' };
+  }
+
+  const parts = trimmed.split(/\s+/);
   if (parts.length < 2) {
     return { valid: false, error: 'Введите как минимум фамилию и имя' };
   }
 
   if (parts.length > 3) {
     return { valid: false, error: 'Слишком много слов в ФИО' };
+  }
+
+  if (parts.some((part) => part.replace(/-/g, '').length < 2)) {
+    return { valid: false, error: 'Каждая часть ФИО должна содержать минимум 2 буквы' };
   }
 
   return { valid: true };
@@ -138,8 +149,11 @@ export function validateCourse(course: string): { valid: boolean; error?: string
     return { valid: false, error: 'Укажите курс' };
   }
 
+  const normalized = course.toLowerCase().trim();
   const validCourses = ['1', '2', '3', '4', '5', '6', 'магистратура', 'магистр'];
-  if (!validCourses.includes(course.toLowerCase().trim())) {
+  const isMasterCourse = /^магистратура[\s_-]?[12]$/.test(normalized);
+
+  if (!validCourses.includes(normalized) && !isMasterCourse) {
     return { valid: false, error: 'Укажите курс от 1 до 6 или магистратуру' };
   }
 
@@ -173,12 +187,27 @@ export function validateDate(dateStr: string): { valid: boolean; error?: string;
     return { valid: false, error: 'Укажите дату' };
   }
 
-  const parts = dateStr.trim().split('.');
-  if (parts.length !== 3) {
-    return { valid: false, error: 'Некорректный формат даты. Используйте ДД.ММ.ГГГГ' };
-  }
+  const trimmed = dateStr.trim();
+  let day: number;
+  let month: number;
+  let year: number;
 
-  const [day, month, year] = parts.map(Number);
+  // Поддержка форматов ДД.ММ.ГГГГ и ГГГГ-ММ-ДД (input type="date")
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else {
+    const parts = trimmed.split('.');
+    if (parts.length !== 3) {
+      return { valid: false, error: 'Некорректный формат даты. Используйте ДД.ММ.ГГГГ' };
+    }
+
+    day = Number(parts[0]);
+    month = Number(parts[1]);
+    year = Number(parts[2]);
+  }
 
   if (isNaN(day) || isNaN(month) || isNaN(year)) {
     return { valid: false, error: 'Некорректная дата' };
@@ -200,6 +229,11 @@ export function validateDate(dateStr: string): { valid: boolean; error?: string;
 
   if (isNaN(date.getTime())) {
     return { valid: false, error: 'Некорректная дата' };
+  }
+
+  // Проверка, что дата существует (например, 31.02 не станет 2 марта)
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return { valid: false, error: 'Такой даты не существует' };
   }
 
   return { valid: true, parsed: date };

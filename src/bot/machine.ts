@@ -288,6 +288,13 @@ function handleBranchCard(action: BotActionType, context: BotContext): Transitio
         context,
       };
 
+    case BotAction.NAVIGATE_CONTACT:
+      return {
+        nextState: BotState.CONTACT_INFO,
+        messages: ['Контакты HR-специалиста'],
+        context,
+      };
+
     case BotAction.NAVIGATE_PRACTICE:
       return {
         nextState: BotState.PRACTICE_FORM,
@@ -347,11 +354,11 @@ function handleBranchSelector(action: BotActionType, context: BotContext): Trans
         context: { ...context, branchSelector: undefined },
       };
 
-    case BotAction.ANSWER_SELECTOR:
+    case BotAction.ANSWER_SELECTOR: {
       // Если все вопросы отвечены - переход к отфильтрованному списку
       const selector = context.branchSelector || {};
-      const answeredCount = Object.values(selector).filter(v => v !== undefined).length;
-      
+      const answeredCount = Object.values(selector).filter((v) => v !== undefined).length;
+
       if (answeredCount >= 4) {
         return {
           nextState: BotState.BRANCH_FILTERED,
@@ -359,12 +366,13 @@ function handleBranchSelector(action: BotActionType, context: BotContext): Trans
           context,
         };
       }
-      
+
       return {
         nextState: BotState.BRANCH_SELECTOR,
         messages: ['Ответьте на следующий вопрос'],
         context,
       };
+    }
 
     case BotAction.CANCEL_SELECTOR:
       return {

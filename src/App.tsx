@@ -14,13 +14,12 @@ export const App = () => {
   }, []);
 
   return (
-    <SplitLayout>
+    <SplitLayout popout={popout}>
       <SplitCol>
         <View activePanel={activePanel}>
           <Home id="home" />
         </View>
       </SplitCol>
-      {popout}
     </SplitLayout>
   );
 };

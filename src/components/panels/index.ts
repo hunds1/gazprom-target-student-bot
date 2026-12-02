@@ -19,6 +19,9 @@ export type { PracticeFormProps } from './PracticeForm';
 export { FormSuccess } from './FormSuccess';
 export type { FormSuccessProps } from './FormSuccess';
 
+export { FormCancel } from './FormCancel';
+export type { FormCancelProps } from './FormCancel';
+
 export { FAQ } from './FAQ';
 export type { FAQProps } from './FAQ';
 

@@ -13,29 +13,31 @@ export interface ContactInfoProps {
  * Панель контактов HR-специалиста
  * При branch === null показывает общий контакт (головной офис)
  */
+const NOT_SPECIFIED = 'Уточняется';
+
 export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEmail }) => {
   const name = branch?.name || 'ООО "Газпром трансгаз Югорск"';
   const region = branch?.region || 'ХМАО-Югра';
   const address = branch?.address || 'г. Югорск, Ханты-Мансийский автономный округ';
   const phone = branch?.phone || null;
   const email = branch?.email || null;
-  const hrContact = branch?.hrContact || 'Требует уточнения';
+  const hrContact = branch?.hrContact || NOT_SPECIFIED;
   const description = branch?.description || 'Центральный офис ООО «Газпром трансгаз Югорск». Город с развитой инфраструктурой.';
 
+  const isPhoneAvailable = phone !== null && phone.trim().length > 0;
+  const isEmailAvailable = email !== null && email.trim().length > 0;
+
   const handleCall = () => {
-    if (phone && phone !== 'Требует уточнения') {
+    if (isPhoneAvailable && phone) {
       onCall(phone);
     }
   };
 
   const handleEmail = () => {
-    if (email && email !== 'Требует уточнения') {
+    if (isEmailAvailable && email) {
       onEmail(email);
     }
   };
-
-  const isPhoneAvailable = phone !== null && phone !== 'Требует уточнения';
-  const isEmailAvailable = email !== null && email !== 'Требует уточнения';
 
   return (
     <div className="contact-info">
@@ -65,25 +67,25 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
 
         <div className="contact-info-section">
           <h3 className="section-heading">Телефон</h3>
-          <p className="section-text">{phone || 'Требует уточнения'}</p>
+          <p className="section-text">{phone || NOT_SPECIFIED}</p>
           <button
             className={`contact-button ${isPhoneAvailable ? 'available' : 'disabled'}`}
             onClick={handleCall}
             disabled={!isPhoneAvailable}
           >
-            📞 Позвонить
+            📞 {isPhoneAvailable ? 'Позвонить' : NOT_SPECIFIED}
           </button>
         </div>
 
         <div className="contact-info-section">
           <h3 className="section-heading">Email</h3>
-          <p className="section-text">{email || 'Требует уточнения'}</p>
+          <p className="section-text">{email || NOT_SPECIFIED}</p>
           <button
             className={`contact-button ${isEmailAvailable ? 'available' : 'disabled'}`}
             onClick={handleEmail}
             disabled={!isEmailAvailable}
           >
-            ✉️ Написать
+            ✉️ {isEmailAvailable ? 'Написать' : NOT_SPECIFIED}
           </button>
         </div>
 

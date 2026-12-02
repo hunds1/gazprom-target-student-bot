@@ -1,8 +1,9 @@
 import { FC, useState } from 'react';
 import { Panel, PanelHeader } from '@vkontakte/vkui';
 import { NavIdProps } from '@vkontakte/vkui';
+import vkBridge from '@vkontakte/vk-bridge';
 
-import { BotState, BotContext, BotStateType } from '../bot/states';
+import { BotState, BotContext, BotStateType, BotActionType } from '../bot/states';
 import { transition } from '../bot/machine';
 import { handleState } from '../bot/handlers';
 import { MainMenu } from '../components';
@@ -14,8 +15,8 @@ import {
   BranchCard,
   PracticeForm,
   FormSuccess,
+  FormCancel,
   FAQ,
-  FAQAnswer,
   Requirements,
   RemindersStub,
 } from '../components/panels';
@@ -28,6 +29,19 @@ import { PracticeFormData } from '../types';
 export interface HomeProps extends NavIdProps {
 }
 
+type VkSend = (method: string, params?: Record<string, unknown>) => Promise<unknown>;
+
+/**
+ * Отправка метода VK Bridge с логированием ошибок.
+ * Тип приводим вручную, чтобы не зависеть от версии типов vk-bridge.
+ */
+const sendVk = (method: string, params: Record<string, unknown>) => {
+  const send = vkBridge.send as unknown as VkSend;
+  void send.call(vkBridge, method, params).catch((error: unknown) => {
+    console.error(`VK Bridge ${method}:`, error);
+  });
+};
+
 export const Home: FC<HomeProps> = ({ id }) => {
   const [state, setState] = useState<BotStateType>(BotState.MAIN_MENU);
   const [context, setContext] = useState<BotContext>({});
@@ -36,8 +50,12 @@ export const Home: FC<HomeProps> = ({ id }) => {
   const handlerResult = handleState(state, context);
   const panelName = handlerResult.panel;
 
-  const handleAction = (action: string) => {
-    const result = transition(state, action as any, context);
+  /**
+   * Единая точка перехода.
+   * nextContext передаётся явно, чтобы не терять данные при batched setState.
+   */
+  const handleAction = (action: BotActionType, nextContext: BotContext = context) => {
+    const result = transition(state, action, nextContext);
     setState(result.nextState);
     setContext(result.context);
   };
@@ -47,46 +65,38 @@ export const Home: FC<HomeProps> = ({ id }) => {
   };
 
   const handleCall = (phone: string) => {
-    window.location.href = `tel:${phone}`;
+    sendVk('VKWebAppOpenPhoneNumber', { phone_number: phone });
   };
 
   const handleEmail = (email: string) => {
-    window.location.href = `mailto:${email}`;
+    sendVk('VKWebAppOpenEmail', { email });
   };
 
   const handleSelectDoc = (docId: number) => {
-    setContext({ ...context, selectedDocId: docId });
-    handleAction('SELECT_DOC');
+    handleAction('SELECT_DOC', { ...context, selectedDocId: docId });
   };
 
   const handleSelectBranch = (branchId: number) => {
-    setContext({ ...context, selectedBranchId: branchId });
-    handleAction('SELECT_BRANCH');
+    handleAction('SELECT_BRANCH', { ...context, selectedBranchId: branchId });
   };
 
   const handlePracticeSubmit = (data: PracticeFormData) => {
     setApplicationNumber(Date.now().toString().slice(-6));
-    setContext({ ...context, practiceForm: { step: 1, data } });
-    handleAction('SUBMIT_FORM');
+    handleAction('SUBMIT_FORM', { ...context, practiceForm: { step: 1, data } });
   };
 
   const handlePracticeCancel = () => {
     handleAction('CANCEL_FORM');
   };
 
-  const handleSelectFaq = (faqId: number) => {
-    setContext({ ...context, selectedFaqId: faqId });
-    handleAction('SELECT_FAQ');
-  };
-
   const renderPanel = () => {
     switch (panelName) {
       case 'MainMenu':
-        return <MainMenu onButtonClick={handleAction} />;
+        return <MainMenu onButtonClick={(action) => handleAction(action as BotActionType)} />;
 
-      case 'ContactInfo':
+      case 'ContactInfo': {
         const branch = context.selectedBranchId
-          ? branchesData.find(b => b.id === context.selectedBranchId) || null
+          ? branchesData.find((b) => b.id === context.selectedBranchId) || null
           : null;
         return (
           <ContactInfo
@@ -96,6 +106,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
             onEmail={handleEmail}
           />
         );
+      }
 
       case 'DocsList':
         return (
@@ -106,14 +117,21 @@ export const Home: FC<HomeProps> = ({ id }) => {
           />
         );
 
-      case 'DocDetail':
-        const doc = documentsData.find(d => d.id === context.selectedDocId);
+      case 'DocDetail': {
+        const doc = documentsData.find((d) => d.id === context.selectedDocId);
         return doc ? (
           <DocDetail
             doc={doc}
             onBack={() => handleAction('NAVIGATE_DOCS')}
           />
-        ) : null;
+        ) : (
+          <DocsList
+            documents={documentsData}
+            onBack={handleBack}
+            onSelectDoc={handleSelectDoc}
+          />
+        );
+      }
 
       case 'BranchList':
         return (
@@ -124,8 +142,8 @@ export const Home: FC<HomeProps> = ({ id }) => {
           />
         );
 
-      case 'BranchCard':
-        const selectedBranch = branchesData.find(b => b.id === context.selectedBranchId);
+      case 'BranchCard': {
+        const selectedBranch = branchesData.find((b) => b.id === context.selectedBranchId);
         return selectedBranch ? (
           <BranchCard
             branch={selectedBranch}
@@ -133,20 +151,37 @@ export const Home: FC<HomeProps> = ({ id }) => {
             onPractice={() => handleAction('NAVIGATE_PRACTICE')}
             onContact={() => handleAction('NAVIGATE_CONTACT')}
           />
-        ) : null;
+        ) : (
+          <BranchList
+            branches={branchesData}
+            onBack={handleBack}
+            onSelectBranch={handleSelectBranch}
+          />
+        );
+      }
 
       case 'PracticeForm':
         return (
           <PracticeForm
             branches={branchesData}
+            initialBranchId={context.selectedBranchId}
             onSubmit={handlePracticeSubmit}
             onCancel={handlePracticeCancel}
+            onHome={handleBack}
           />
         );
 
-      case 'FormSuccess':
+      case 'FormCancel':
+        return (
+          <FormCancel
+            onContinue={() => handleAction('CONTINUE_FORM')}
+            onCancel={handleBack}
+          />
+        );
+
+      case 'FormSuccess': {
         const formBranchId = context.practiceForm?.data?.branchId;
-        const formBranch = branchesData.find(b => b.id === formBranchId);
+        const formBranch = branchesData.find((b) => b.id === formBranchId);
         const formEmail = formBranch?.email || 'hr@gazprom-transgaz-yugorsk.ru';
         return (
           <FormSuccess
@@ -155,24 +190,10 @@ export const Home: FC<HomeProps> = ({ id }) => {
             onBack={handleBack}
           />
         );
+      }
 
       case 'FAQ':
-        return (
-          <FAQ
-            faq={faqData}
-            onBack={handleBack}
-            onSelectFaq={handleSelectFaq}
-          />
-        );
-
-      case 'FAQAnswer':
-        const selectedFaq = faqData.find(f => f.id === context.selectedFaqId);
-        return selectedFaq ? (
-          <FAQAnswer
-            faq={selectedFaq}
-            onBack={() => handleAction('NAVIGATE_FAQ')}
-          />
-        ) : null;
+        return <FAQ faq={faqData} onBack={handleBack} />;
 
       case 'Requirements':
         return (
@@ -186,7 +207,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
         return <RemindersStub onBack={handleBack} />;
 
       default:
-        return <MainMenu onButtonClick={handleAction} />;
+        return <MainMenu onButtonClick={(action) => handleAction(action as BotActionType)} />;
     }
   };
 

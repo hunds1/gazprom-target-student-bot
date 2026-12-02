@@ -10,11 +10,33 @@ export interface BranchCardProps {
 }
 
 /**
+ * Пытается разобрать координаты вида "широта,долгота".
+ * Если координаты отсутствуют или некорректны — возвращает null.
+ */
+function parseCoordinates(value: string | null): { lat: number; lon: number } | null {
+  if (!value) {
+    return null;
+  }
+
+  const parts = value.split(',').map((part) => Number(part.trim()));
+  if (parts.length !== 2 || parts.some((part) => Number.isNaN(part))) {
+    return null;
+  }
+
+  return { lat: parts[0], lon: parts[1] };
+}
+
+/**
  * Панель карточки филиала
  * Показывает детальную информацию о филиале
  */
 export const BranchCard: FC<BranchCardProps> = ({ branch, onBack, onPractice, onContact }) => {
-  const formatValue = (value: string | null) => value || 'Требует уточнения';
+  const formatValue = (value: string | null) => value || 'Уточняется';
+  const coordinates = parseCoordinates(branch.coordinates);
+  const mapSearchUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(branch.address)}`;
+  const mapWidgetUrl = coordinates
+    ? `https://yandex.ru/map-widget/v1/?ll=${coordinates.lon}%2C${coordinates.lat}&z=15&pt=${coordinates.lon}%2C${coordinates.lat}`
+    : null;
 
   return (
     <div className="branch-card">
@@ -35,6 +57,34 @@ export const BranchCard: FC<BranchCardProps> = ({ branch, onBack, onPractice, on
         <div className="branch-card-section">
           <h2 className="section-title">Адрес</h2>
           <p className="section-text">{branch.address}</p>
+        </div>
+
+        <div className="branch-card-section">
+          <h2 className="section-title">На карте</h2>
+          {mapWidgetUrl ? (
+            <iframe
+              className="branch-map-frame"
+              src={mapWidgetUrl}
+              title={`Карта: ${branch.name}`}
+              loading="lazy"
+              allowFullScreen
+            />
+          ) : (
+            <div className="branch-map-placeholder">
+              <div className="branch-map-placeholder-icon">🗺️</div>
+              <p className="branch-map-placeholder-text">
+                Точные координаты уточняются. Адрес: {branch.address}
+              </p>
+              <a
+                className="branch-map-link"
+                href={mapSearchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Открыть в Яндекс.Картах
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="branch-card-section">

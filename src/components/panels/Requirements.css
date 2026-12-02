@@ -2,9 +2,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background-color: #fff;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  background-color: var(--vkui--color_background_content, #fff);
   padding: 16px;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 
 .requirements-header {
@@ -18,9 +20,9 @@
   align-self: flex-start;
   padding: 8px 16px;
   border: none;
-  border-radius: 8px;
-  background-color: #f0f0f0;
-  color: #0055A5;
+  border-radius: 10px;
+  background-color: var(--vkui--color_background_secondary, #f0f0f0);
+  color: var(--vkui--color_text_link, #0055A5);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -50,8 +52,10 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  background-color: #f9f9f9;
+  background-color: var(--vkui--color_background_secondary_alpha, #f9f9f9);
   border-radius: 12px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .category-title {

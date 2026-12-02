@@ -2,26 +2,27 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
   background-color: var(--vkui--color_background_content, #fff);
   padding: 16px;
-  padding-bottom: env(safe-area-inset-bottom);
-  overflow-x: hidden;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 
 .contact-info-header {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .back-button {
   align-self: flex-start;
   padding: 8px 16px;
-  border: 1px solid var(--vkui--color_separator_common, #e0e0e0);
-  border-radius: 8px;
+  border: none;
+  border-radius: 10px;
   background-color: var(--vkui--color_background_secondary, #f0f0f0);
-  color: var(--vkui--color_text_primary, #0055A5);
+  color: var(--vkui--color_text_link, #0055A5);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -29,20 +30,20 @@
 }
 
 .back-button:hover {
-  background-color: var(--vkui--color_background_secondary_hover, #e0e0e0);
+  background-color: #e0e0e0;
 }
 
 .contact-info-title {
   font-size: 20px;
   font-weight: 700;
-  color: var(--vkui--color_text_primary, #0055A5);
+  color: #0055A5;
   margin: 0;
 }
 
 .contact-info-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .contact-info-section {
@@ -51,8 +52,9 @@
   gap: 8px;
   padding: 16px;
   border-radius: 12px;
-  background-color: var(--vkui--color_background_content, #fff);
-  border: 1px solid var(--vkui--color_separator_common, #e0e0e0);
+  background-color: var(--vkui--color_background_secondary_alpha, #f7f7f7);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
 }
 
 .section-title {
@@ -84,8 +86,10 @@
 
 .section-text {
   font-size: 14px;
-  color: #555;
+  color: var(--vkui--color_text_secondary, #555);
   margin: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .contact-button {

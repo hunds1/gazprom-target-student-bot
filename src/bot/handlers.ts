@@ -4,6 +4,7 @@
  */
 
 import { BotState, BotStateType, BotContext } from './states';
+import { filterBranches } from './utils';
 import faqData from '../data/faq.json';
 import branchesData from '../data/branches.json';
 import documentsData from '../data/documents.json';
@@ -11,7 +12,7 @@ import documentsData from '../data/documents.json';
 export interface HandlerResult {
   panel: string;
   buttons: Button[];
-  data?: any;
+  data?: unknown;
 }
 
 export interface Button {
@@ -235,12 +236,9 @@ function handleBranchSelector(context: BotContext): HandlerResult {
 /**
  * Обработчик отфильтрованного списка филиалов
  */
-function handleBranchFiltered(_context: BotContext): HandlerResult {
-  // Фильтрация филиалов по критериям (упрощённая логика)
-  const filtered = branchesData.filter(() => {
-    // Здесь должна быть реальная логика фильтрации
-    return true;
-  });
+function handleBranchFiltered(context: BotContext): HandlerResult {
+  // Фильтрация филиалов по ответам селектора
+  const filtered = filterBranches(context.branchSelector || {});
 
   return {
     panel: 'BranchList',
@@ -310,7 +308,7 @@ function handleFormSuccess(_context: BotContext): HandlerResult {
  */
 function handleFormCancel(_context: BotContext): HandlerResult {
   return {
-    panel: 'PracticeForm',
+    panel: 'FormCancel',
     buttons: [
       { id: 'back', text: 'Вернуться в меню', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'continue', text: 'Продолжить', action: 'CONTINUE_FORM' },
