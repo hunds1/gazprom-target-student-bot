@@ -1,0 +1,31 @@
+/*
+ * Глобальные переопределения поверх стилей компонентов.
+ * Импортируется в main.tsx после AppConfig, поэтому применяется последним.
+ */
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Спокойный нейтральный цвет кнопок «Назад» вместо ярко-синего */
+.back-button {
+  background-color: var(--vkui--color_background_secondary, #f0f0f0);
+  color: var(--vkui--color_text_primary, #333);
+}
+
+.back-button:hover {
+  background-color: var(--vkui--color_background_secondary_alpha, #e0e0e0);
+}
+
+/* Поля поиска не должны вылезать за границы контейнера */
+.search-input,
+.region-select {
+  box-sizing: border-box;
+}

@@ -49,10 +49,13 @@
 
 .search-input {
   width: 100%;
+  box-sizing: border-box;
   padding: 12px 16px;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+  border: 1px solid var(--vkui--color_separator_primary, #e0e0e0);
+  border-radius: 10px;
   font-size: 14px;
+  color: var(--vkui--color_text_primary, #333);
+  background-color: var(--vkui--color_field_background, #fff);
   outline: none;
   transition: border-color 0.2s ease;
 }
@@ -63,11 +66,13 @@
 
 .region-select {
   width: 100%;
+  box-sizing: border-box;
   padding: 12px 16px;
-  border: 1px solid #e0e0e0;
-  border-radius: 8px;
+  border: 1px solid var(--vkui--color_separator_primary, #e0e0e0);
+  border-radius: 10px;
   font-size: 14px;
-  background-color: #fff;
+  color: var(--vkui--color_text_primary, #333);
+  background-color: var(--vkui--color_field_background, #fff);
   outline: none;
   cursor: pointer;
   transition: border-color 0.2s ease;

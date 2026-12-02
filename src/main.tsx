@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import vkBridge from '@vkontakte/vk-bridge';
 import { AppConfig } from './AppConfig.tsx';
+import './overrides.css';
 
 vkBridge.send('VKWebAppInit');
 

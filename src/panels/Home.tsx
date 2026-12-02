@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 import { Panel, PanelHeader } from '@vkontakte/vkui';
 import { NavIdProps } from '@vkontakte/vkui';
 import vkBridge from '@vkontakte/vk-bridge';
+import './Home.css';
 
 import { BotState, BotContext, BotStateType, BotActionType } from '../bot/states';
 import { transition } from '../bot/machine';
@@ -214,7 +215,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
   return (
     <Panel id={id}>
       <PanelHeader>Практика Газпром трансгаз Югорск</PanelHeader>
-      {renderPanel()}
+      <div className="panel-content">{renderPanel()}</div>
     </Panel>
   );
 };

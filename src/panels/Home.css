@@ -1,0 +1,6 @@
+.panel-content {
+  height: calc(100vh - var(--vkui--size_panel_header_height--regular, 56px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
