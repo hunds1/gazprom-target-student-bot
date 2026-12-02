@@ -2,25 +2,26 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
-  background-color: #fff;
+  background-color: var(--vkui--color_background_content, #fff);
   padding: 16px;
   padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
 }
 
 .docs-list-header {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .back-button {
   align-self: flex-start;
   padding: 8px 16px;
-  border: none;
+  border: 1px solid var(--vkui--color_separator_common, #e0e0e0);
   border-radius: 8px;
-  background-color: #f0f0f0;
-  color: #0055A5;
+  background-color: var(--vkui--color_background_secondary, #f0f0f0);
+  color: var(--vkui--color_text_primary, #0055A5);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -28,20 +29,20 @@
 }
 
 .back-button:hover {
-  background-color: #e0e0e0;
+  background-color: var(--vkui--color_background_secondary_hover, #e0e0e0);
 }
 
 .docs-list-title {
   font-size: 20px;
   font-weight: 700;
-  color: #0055A5;
+  color: var(--vkui--color_text_primary, #0055A5);
   margin: 0;
 }
 
 .docs-list-content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   flex: 1;
 }
 
@@ -50,9 +51,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--vkui--color_separator_common, #e0e0e0);
   border-radius: 12px;
-  background-color: #fff;
+  background-color: var(--vkui--color_background_content, #fff);
   transition: border-color 0.2s ease;
 }
 

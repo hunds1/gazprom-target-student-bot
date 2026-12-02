@@ -1,13 +1,29 @@
-import { FC, useState, useEffect } from 'react';
+import { FC, useState } from 'react';
 import { Panel, PanelHeader } from '@vkontakte/vkui';
 import { NavIdProps } from '@vkontakte/vkui';
 
 import { BotState, BotContext, BotStateType } from '../bot/states';
 import { transition } from '../bot/machine';
 import { handleState } from '../bot/handlers';
-import { ChatWindow, Message, QuickReplyButton } from '../components';
 import { MainMenu } from '../components';
-import { searchFaq } from '../bot/utils';
+import {
+  ContactInfo,
+  DocsList,
+  DocDetail,
+  BranchList,
+  BranchCard,
+  PracticeForm,
+  FormSuccess,
+  FAQ,
+  FAQAnswer,
+  Requirements,
+  RemindersStub,
+} from '../components/panels';
+import branchesData from '../data/branches.json';
+import documentsData from '../data/documents.json';
+import faqData from '../data/faq.json';
+import requirementsData from '../data/requirements.json';
+import { PracticeFormData } from '../types';
 
 export interface HomeProps extends NavIdProps {
 }
@@ -15,95 +31,169 @@ export interface HomeProps extends NavIdProps {
 export const Home: FC<HomeProps> = ({ id }) => {
   const [state, setState] = useState<BotStateType>(BotState.MAIN_MENU);
   const [context, setContext] = useState<BotContext>({});
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [showMenu, setShowMenu] = useState(true);
+  const [applicationNumber, setApplicationNumber] = useState<string>('');
 
-  // Инициализация бота при загрузке
-  useEffect(() => {
-    if (state === BotState.MAIN_MENU && messages.length === 0) {
-      setShowMenu(true);
-    }
-  }, [state, messages.length]);
+  const handlerResult = handleState(state, context);
+  const panelName = handlerResult.panel;
 
   const handleAction = (action: string) => {
-    // Обработка действия через state machine
     const result = transition(state, action as any, context);
     setState(result.nextState);
     setContext(result.context);
-
-    // Добавляем сообщения бота
-    const handlerResult = handleState(result.nextState, result.context);
-    const botMessage: Message = {
-      id: `bot-${Date.now()}`,
-      text: handlerResult.message,
-      isBot: true,
-      timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages(prev => [...prev, botMessage]);
-
-    // Скрываем меню после выбора
-    if (action !== 'NAVIGATE_MAIN_MENU') {
-      setShowMenu(false);
-    }
   };
 
-  const handleSendMessage = (text: string) => {
-    // Добавляем сообщение пользователя
-    const userMessage: Message = {
-      id: `user-${Date.now()}`,
-      text,
-      isBot: false,
-      timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages(prev => [...prev, userMessage]);
-
-    // Поиск по FAQ
-    const searchResults = searchFaq(text, 3);
-    if (searchResults) {
-      const faqAnswer = searchResults[0]?.item.answer || 'По вашему запросу ничего не найдено. Попробуйте переформулировать вопрос.';
-      const botMessage: Message = {
-        id: `bot-${Date.now()}`,
-        text: faqAnswer,
-        isBot: true,
-        timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages(prev => [...prev, botMessage]);
-    } else {
-      // Fallback
-      const botMessage: Message = {
-        id: `bot-${Date.now()}`,
-        text: 'Я вас не понимаю. Выберите действие из меню или задайте другой вопрос.',
-        isBot: true,
-        timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages(prev => [...prev, botMessage]);
-    }
+  const handleBack = () => {
+    handleAction('NAVIGATE_MAIN_MENU');
   };
 
-  const handlerResult = handleState(state, context);
-  const quickReplies: QuickReplyButton[] = handlerResult.buttons.map(btn => ({
-    id: btn.id,
-    text: btn.text,
-    action: btn.action,
-    icon: btn.icon,
-    isPriority: false,
-  }));
+  const handleCall = (phone: string) => {
+    window.location.href = `tel:${phone}`;
+  };
+
+  const handleEmail = (email: string) => {
+    window.location.href = `mailto:${email}`;
+  };
+
+  const handleSelectDoc = (docId: number) => {
+    setContext({ ...context, selectedDocId: docId });
+    handleAction('SELECT_DOC');
+  };
+
+  const handleSelectBranch = (branchId: number) => {
+    setContext({ ...context, selectedBranchId: branchId });
+    handleAction('SELECT_BRANCH');
+  };
+
+  const handlePracticeSubmit = (data: PracticeFormData) => {
+    setApplicationNumber(Date.now().toString().slice(-6));
+    setContext({ ...context, practiceForm: { step: 1, data } });
+    handleAction('SUBMIT_FORM');
+  };
+
+  const handlePracticeCancel = () => {
+    handleAction('CANCEL_FORM');
+  };
+
+  const handleSelectFaq = (faqId: number) => {
+    setContext({ ...context, selectedFaqId: faqId });
+    handleAction('SELECT_FAQ');
+  };
+
+  const renderPanel = () => {
+    switch (panelName) {
+      case 'MainMenu':
+        return <MainMenu onButtonClick={handleAction} />;
+
+      case 'ContactInfo':
+        const branch = context.selectedBranchId
+          ? branchesData.find(b => b.id === context.selectedBranchId) || null
+          : null;
+        return (
+          <ContactInfo
+            branch={branch}
+            onBack={handleBack}
+            onCall={handleCall}
+            onEmail={handleEmail}
+          />
+        );
+
+      case 'DocsList':
+        return (
+          <DocsList
+            documents={documentsData}
+            onBack={handleBack}
+            onSelectDoc={handleSelectDoc}
+          />
+        );
+
+      case 'DocDetail':
+        const doc = documentsData.find(d => d.id === context.selectedDocId);
+        return doc ? (
+          <DocDetail
+            doc={doc}
+            onBack={() => handleAction('NAVIGATE_DOCS')}
+          />
+        ) : null;
+
+      case 'BranchList':
+        return (
+          <BranchList
+            branches={branchesData}
+            onBack={handleBack}
+            onSelectBranch={handleSelectBranch}
+          />
+        );
+
+      case 'BranchCard':
+        const selectedBranch = branchesData.find(b => b.id === context.selectedBranchId);
+        return selectedBranch ? (
+          <BranchCard
+            branch={selectedBranch}
+            onBack={() => handleAction('NAVIGATE_BRANCHES')}
+            onPractice={() => handleAction('NAVIGATE_PRACTICE')}
+            onContact={() => handleAction('NAVIGATE_CONTACT')}
+          />
+        ) : null;
+
+      case 'PracticeForm':
+        return (
+          <PracticeForm
+            branches={branchesData}
+            onSubmit={handlePracticeSubmit}
+            onCancel={handlePracticeCancel}
+          />
+        );
+
+      case 'FormSuccess':
+        const formBranchId = context.practiceForm?.data?.branchId;
+        const formBranch = branchesData.find(b => b.id === formBranchId);
+        const formEmail = formBranch?.email || 'hr@gazprom-transgaz-yugorsk.ru';
+        return (
+          <FormSuccess
+            email={formEmail}
+            applicationNumber={applicationNumber}
+            onBack={handleBack}
+          />
+        );
+
+      case 'FAQ':
+        return (
+          <FAQ
+            faq={faqData}
+            onBack={handleBack}
+            onSelectFaq={handleSelectFaq}
+          />
+        );
+
+      case 'FAQAnswer':
+        const selectedFaq = faqData.find(f => f.id === context.selectedFaqId);
+        return selectedFaq ? (
+          <FAQAnswer
+            faq={selectedFaq}
+            onBack={() => handleAction('NAVIGATE_FAQ')}
+          />
+        ) : null;
+
+      case 'Requirements':
+        return (
+          <Requirements
+            requirements={requirementsData}
+            onBack={handleBack}
+          />
+        );
+
+      case 'RemindersStub':
+        return <RemindersStub onBack={handleBack} />;
+
+      default:
+        return <MainMenu onButtonClick={handleAction} />;
+    }
+  };
 
   return (
     <Panel id={id}>
       <PanelHeader>Практика Газпром трансгаз Югорск</PanelHeader>
-      
-      {showMenu && state === BotState.MAIN_MENU ? (
-        <MainMenu onButtonClick={handleAction} />
-      ) : (
-        <ChatWindow
-          messages={messages}
-          quickReplies={quickReplies}
-          onQuickReply={handleAction}
-          showInput={true}
-          onSendMessage={handleSendMessage}
-        />
-      )}
+      {renderPanel()}
     </Panel>
   );
 };

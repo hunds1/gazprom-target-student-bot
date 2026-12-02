@@ -17,8 +17,8 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
   const name = branch?.name || 'ООО "Газпром трансгаз Югорск"';
   const region = branch?.region || 'ХМАО-Югра';
   const address = branch?.address || 'г. Югорск, Ханты-Мансийский автономный округ';
-  const phone = branch?.phone || 'Требует уточнения';
-  const email = branch?.email || 'Требует уточнения';
+  const phone = branch?.phone || null;
+  const email = branch?.email || null;
   const hrContact = branch?.hrContact || 'Требует уточнения';
   const description = branch?.description || 'Центральный офис ООО «Газпром трансгаз Югорск». Город с развитой инфраструктурой.';
 
@@ -34,8 +34,8 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
     }
   };
 
-  const isPhoneAvailable = phone && phone !== 'Требует уточнения';
-  const isEmailAvailable = email && email !== 'Требует уточнения';
+  const isPhoneAvailable = phone !== null && phone !== 'Требует уточнения';
+  const isEmailAvailable = email !== null && email !== 'Требует уточнения';
 
   return (
     <div className="contact-info">
@@ -65,7 +65,7 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
 
         <div className="contact-info-section">
           <h3 className="section-heading">Телефон</h3>
-          <p className="section-text">{phone}</p>
+          <p className="section-text">{phone || 'Требует уточнения'}</p>
           <button
             className={`contact-button ${isPhoneAvailable ? 'available' : 'disabled'}`}
             onClick={handleCall}
@@ -77,7 +77,7 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
 
         <div className="contact-info-section">
           <h3 className="section-heading">Email</h3>
-          <p className="section-text">{email}</p>
+          <p className="section-text">{email || 'Требует уточнения'}</p>
           <button
             className={`contact-button ${isEmailAvailable ? 'available' : 'disabled'}`}
             onClick={handleEmail}

@@ -9,7 +9,7 @@ import branchesData from '../data/branches.json';
 import documentsData from '../data/documents.json';
 
 export interface HandlerResult {
-  message: string;
+  panel: string;
   buttons: Button[];
   data?: any;
 }
@@ -68,7 +68,7 @@ export function handleState(state: BotStateType, context: BotContext): HandlerRe
  */
 function handleMainMenu(_context: BotContext): HandlerResult {
   return {
-    message: 'Практика ООО "Газпром трансгаз Югорск". Выберите действие:',
+    panel: 'MainMenu',
     buttons: [
       { id: 'contact', text: '📞 Контакты специалиста', action: 'NAVIGATE_CONTACT' },
       { id: 'docs', text: '📄 Требования и документы', action: 'NAVIGATE_DOCS' },
@@ -83,16 +83,9 @@ function handleMainMenu(_context: BotContext): HandlerResult {
 /**
  * Обработчик контактов специалиста
  */
-function handleContactInfo(context: BotContext): HandlerResult {
-  const branch = context.selectedBranchId 
-    ? branchesData.find(b => b.id === context.selectedBranchId)
-    : null;
-
-  const phone = branch?.phone || 'Требует уточнения';
-  const email = branch?.email || 'Требует уточнения';
-
+function handleContactInfo(_context: BotContext): HandlerResult {
   return {
-    message: `Контакты HR-специалиста:\n\nТелефон: ${phone}\nEmail: ${email}\n\nГрафик работы: 9:00-18:00, пн-пт`,
+    panel: 'ContactInfo',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'call', text: 'Позвонить', action: 'CALL_PHONE' },
@@ -105,10 +98,8 @@ function handleContactInfo(context: BotContext): HandlerResult {
  * Обработчик списка документов
  */
 function handleDocsList(_context: BotContext): HandlerResult {
-  const docList = documentsData.map(doc => `${doc.id}. ${doc.title}`).join('\n');
-
   return {
-    message: `Документы для практики:\n\n${docList}`,
+    panel: 'DocsList',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
       ...documentsData.map(doc => ({
@@ -129,16 +120,13 @@ function handleDocDetail(context: BotContext): HandlerResult {
   
   if (!doc) {
     return {
-      message: 'Документ не найден',
+      panel: 'DocsList',
       buttons: [{ id: 'back', text: 'Назад', action: 'NAVIGATE_DOCS' }],
     };
   }
 
-  const items = doc.items.join('\n• ');
-  const forms = doc.forms.map(f => f.name).join(', ');
-
   return {
-    message: `${doc.title}\n\nНеобходимые документы:\n• ${items}\n\nФормы: ${forms}`,
+    panel: 'DocDetail',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_DOCS' },
     ],
@@ -149,10 +137,8 @@ function handleDocDetail(context: BotContext): HandlerResult {
  * Обработчик списка филиалов
  */
 function handleBranchList(_context: BotContext): HandlerResult {
-  const branchList = branchesData.map(b => `${b.id}. ${b.name} (${b.region})`).join('\n');
-
   return {
-    message: `Филиалы ООО "Газпром трансгаз Югорск":\n\n${branchList}`,
+    panel: 'BranchList',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'map', text: '🗺️ Карта', action: 'OPEN_MAP' },
@@ -175,18 +161,13 @@ function handleBranchCard(context: BotContext): HandlerResult {
   
   if (!branch) {
     return {
-      message: 'Филиал не найден',
+      panel: 'BranchList',
       buttons: [{ id: 'back', text: 'Назад', action: 'NAVIGATE_BRANCHES' }],
     };
   }
 
-  const specializations = branch.specializations?.join(', ') || 'Требует уточнения';
-  const transport = branch.transport || 'Требует уточнения';
-  const dormitory = branch.dormitory || 'Требует уточнения';
-  const salary = branch.salaryWithoutQualification || 'Требует уточнения';
-
   return {
-    message: `${branch.name}\n\nРегион: ${branch.region}\nАдрес: ${branch.address}\n\nСпециальности: ${specializations}\n\nТранспорт: ${transport}\nОбщежитие: ${dormitory}\nЗарплата: ${salary}`,
+    panel: 'BranchCard',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_BRANCHES' },
       { id: 'map', text: '🗺️ На карте', action: 'OPEN_MAP' },
@@ -201,7 +182,7 @@ function handleBranchCard(context: BotContext): HandlerResult {
  */
 function handleBranchMap(_context: BotContext): HandlerResult {
   return {
-    message: 'Интерактивная карта филиалов (в разработке)',
+    panel: 'BranchList',
     buttons: [
       { id: 'list', text: '📋 Список', action: 'OPEN_LIST' },
       ...branchesData.map(b => ({
@@ -232,13 +213,13 @@ function handleBranchSelector(context: BotContext): HandlerResult {
 
   if (!currentQuestion) {
     return {
-      message: 'Все вопросы отвечены',
+      panel: 'BranchList',
       buttons: [{ id: 'back', text: 'Назад', action: 'NAVIGATE_BRANCHES' }],
     };
   }
 
   return {
-    message: currentQuestion.text,
+    panel: 'BranchList',
     buttons: [
       { id: 'back', text: 'Отмена', action: 'CANCEL_SELECTOR' },
       ...currentQuestion.options.map(opt => ({
@@ -261,10 +242,8 @@ function handleBranchFiltered(_context: BotContext): HandlerResult {
     return true;
   });
 
-  const branchList = filtered.map(b => `${b.id}. ${b.name} (${b.region})`).join('\n');
-
   return {
-    message: `Подходящие филиалы:\n\n${branchList || 'Нет подходящих филиалов'}`,
+    panel: 'BranchList',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_BRANCHES' },
       { id: 'change', text: '🔄 Изменить фильтры', action: 'CANCEL_SELECTOR' },
@@ -298,13 +277,13 @@ function handlePracticeForm(context: BotContext): HandlerResult {
 
   if (!currentStep) {
     return {
-      message: 'Форма заполнена',
+      panel: 'MainMenu',
       buttons: [{ id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' }],
     };
   }
 
   return {
-    message: `Шаг ${step} из ${steps.length}\n\n${currentStep.text}`,
+    panel: 'PracticeForm',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'cancel', text: 'Отмена', action: 'CANCEL_FORM' },
@@ -317,13 +296,9 @@ function handlePracticeForm(context: BotContext): HandlerResult {
 /**
  * Обработчик успешной отправки формы
  */
-function handleFormSuccess(context: BotContext): HandlerResult {
-  const branchId = context.practiceForm?.data?.branchId;
-  const branch = branchesData.find(b => b.id === branchId);
-  const email = branch?.email || 'hr@gazprom-transgaz-yugorsk.ru';
-
+function handleFormSuccess(_context: BotContext): HandlerResult {
   return {
-    message: `✅ Заявка сформирована!\n\nОтправьте данные на email HR: ${email}\n\nВаш номер заявки: #${Date.now().toString().slice(-6)}`,
+    panel: 'FormSuccess',
     buttons: [
       { id: 'ok', text: 'ОК', action: 'NAVIGATE_MAIN_MENU' },
     ],
@@ -335,7 +310,7 @@ function handleFormSuccess(context: BotContext): HandlerResult {
  */
 function handleFormCancel(_context: BotContext): HandlerResult {
   return {
-    message: 'Вы уверены, что хотите отменить заявку?',
+    panel: 'PracticeForm',
     buttons: [
       { id: 'back', text: 'Вернуться в меню', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'continue', text: 'Продолжить', action: 'CONTINUE_FORM' },
@@ -347,10 +322,8 @@ function handleFormCancel(_context: BotContext): HandlerResult {
  * Обработчик списка FAQ
  */
 function handleFaqList(_context: BotContext): HandlerResult {
-  const faqList = faqData.map(f => `${f.id}. ${f.question}`).join('\n');
-
   return {
-    message: `Частые вопросы:\n\n${faqList}`,
+    panel: 'FAQ',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'search', text: '🔍 Поиск', action: 'SEARCH_FAQ' },
@@ -372,13 +345,13 @@ function handleFaqAnswer(context: BotContext): HandlerResult {
   
   if (!faq) {
     return {
-      message: 'Вопрос не найден',
+      panel: 'FAQ',
       buttons: [{ id: 'back', text: 'Назад', action: 'NAVIGATE_FAQ' }],
     };
   }
 
   return {
-    message: `❓ ${faq.question}\n\n${faq.answer}`,
+    panel: 'FAQAnswer',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_FAQ' },
       { id: 'like', text: '👍 Полезно', action: 'NAVIGATE_FAQ' },
@@ -392,7 +365,7 @@ function handleFaqAnswer(context: BotContext): HandlerResult {
  */
 function handleRemindersStub(_context: BotContext): HandlerResult {
   return {
-    message: '🔔 Функция напоминаний в разработке.\n\nСкоро вы сможете настроить уведомления о сроках практики.',
+    panel: 'RemindersStub',
     buttons: [
       { id: 'back', text: 'Назад', action: 'NAVIGATE_MAIN_MENU' },
     ],
@@ -404,7 +377,7 @@ function handleRemindersStub(_context: BotContext): HandlerResult {
  */
 function handleFallback(_context: BotContext): HandlerResult {
   return {
-    message: 'Я вас не понимаю. Это чат-бот для записи на практику в ООО "Газпром трансгаз Югорск". Выберите действие:',
+    panel: 'MainMenu',
     buttons: [
       { id: 'menu', text: 'Главное меню', action: 'NAVIGATE_MAIN_MENU' },
       { id: 'contact', text: 'Связаться с HR', action: 'NAVIGATE_CONTACT' },

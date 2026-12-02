@@ -175,7 +175,7 @@ export function validateDate(dateStr: string): { valid: boolean; error?: string;
 
   const parts = dateStr.trim().split('.');
   if (parts.length !== 3) {
-    return { valid: false, error: 'Н incorrect формат даты. Используйте ДД.ММ.ГГГГ' };
+    return { valid: false, error: 'Некорректный формат даты. Используйте ДД.ММ.ГГГГ' };
   }
 
   const [day, month, year] = parts.map(Number);

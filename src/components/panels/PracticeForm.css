@@ -1,9 +1,157 @@
 .practice-form {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  gap: 20px;
+  padding: 16px;
   background-color: #fff;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Стили наследуются от PracticeFormWizard.css */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.form-input,
+.form-select {
+  padding: 12px 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.form-input:focus,
+.form-select:focus {
+  border-color: #0055A5;
+}
+
+.form-input--error,
+.form-select--error {
+  border-color: #ff4444;
+}
+
+.form-input--error:focus,
+.form-select--error:focus {
+  border-color: #ff4444;
+}
+
+.form-error {
+  font-size: 13px;
+  color: #ff4444;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.form-button {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.form-button--primary {
+  background-color: #0055A5;
+  color: #fff;
+}
+
+.form-button--primary:hover:not(:disabled) {
+  background-color: #004488;
+}
+
+.form-button--primary:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
+.form-button--secondary {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+.form-button--secondary:hover {
+  background-color: #e0e0e0;
+}
+
+/* Тёмная тема */
+@media (prefers-color-scheme: dark) {
+  .practice-form {
+    background-color: #1a1a1a;
+  }
+  
+  .form-label {
+    color: #fff;
+  }
+  
+  .form-input,
+  .form-select {
+    background-color: #2a2a2a;
+    border-color: #4a4a4a;
+    color: #fff;
+  }
+  
+  .form-input:focus,
+  .form-select:focus {
+    border-color: #4a9eff;
+  }
+  
+  .form-input--error,
+  .form-select--error {
+    border-color: #ff6b6b;
+  }
+  
+  .form-button--secondary {
+    background-color: #3a3a3a;
+    color: #fff;
+  }
+  
+  .form-button--secondary:hover {
+    background-color: #4a4a4a;
+  }
+  
+  .form-button--primary {
+    background-color: #4a9eff;
+  }
+  
+  .form-button--primary:hover:not(:disabled) {
+    background-color: #3a8eef;
+  }
+  
+  .form-button--primary:disabled {
+    background-color: #555;
+  }
+}
+
+/* Адаптив для мобильных */
+@media (max-width: 480px) {
+  .practice-form {
+    padding: 12px;
+  }
+  
+  .form-input,
+  .form-select {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  
+  .form-button {
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+}
