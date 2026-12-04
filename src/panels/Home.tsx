@@ -1,8 +1,7 @@
-import { FC, useState } from 'react';
-import { Panel, PanelHeader, Button } from '@vkontakte/vkui';
+import { FC, ReactNode, useState } from 'react';
+import { Panel, PanelHeader, Snackbar } from '@vkontakte/vkui';
 import { NavIdProps } from '@vkontakte/vkui';
-import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router';
-import vkBridge from '@vkontakte/vk-bridge';
+import vkBridge, { parseURLSearchParamsForGetLaunchParams } from '@vkontakte/vk-bridge';
 import './Home.css';
 
 import { BotState, BotContext, BotStateType, BotActionType } from '../bot/states';
@@ -22,9 +21,9 @@ import {
   Requirements,
   RemindersStub,
 } from '../components/panels';
-import branchesData from '../data/branches.json';
-import documentsData from '../data/documents.json';
-import faqData from '../data/faq.json';
+import { CatalogSkeleton, CatalogError } from '../components/CatalogState';
+import { useBranches, useDocuments, useFaq } from '../hooks/useCatalog';
+import { applicationsApi } from '../api';
 import requirementsData from '../data/requirements.json';
 import { PracticeFormData } from '../types';
 
@@ -45,10 +44,18 @@ const sendVk = (method: string, params: Record<string, unknown>) => {
 };
 
 export const Home: FC<HomeProps> = ({ id }) => {
-  const routeNavigator = useRouteNavigator();
   const [state, setState] = useState<BotStateType>(BotState.MAIN_MENU);
   const [context, setContext] = useState<BotContext>({});
   const [applicationNumber, setApplicationNumber] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
+  const [snackbar, setSnackbar] = useState<ReactNode | null>(null);
+
+  const branchesQuery = useBranches();
+  const documentsQuery = useDocuments();
+  const faqQuery = useFaq();
+  const { branches } = branchesQuery;
+  const { documents } = documentsQuery;
+  const { faq } = faqQuery;
 
   const handlerResult = handleState(state, context);
   const panelName = handlerResult.panel;
@@ -83,13 +90,63 @@ export const Home: FC<HomeProps> = ({ id }) => {
     handleAction('SELECT_BRANCH', { ...context, selectedBranchId: branchId });
   };
 
-  const handlePracticeSubmit = (data: PracticeFormData) => {
-    setApplicationNumber(Date.now().toString().slice(-6));
-    handleAction('SUBMIT_FORM', { ...context, practiceForm: { step: 1, data } });
+  /**
+   * Отправка заявки на практику.
+   * Заявка сохраняется в Supabase (public.practice_applications),
+   * номер заявки приходит с бэкенда и показывается на экране успеха.
+   */
+  const handlePracticeSubmit = async (data: PracticeFormData) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const { vk_user_id } = parseURLSearchParamsForGetLaunchParams(window.location.search);
+      const application = await applicationsApi.submitApplication({
+        full_name: data.fullName,
+        course: data.course,
+        direction: data.direction,
+        start_date: data.startDate,
+        end_date: data.endDate,
+        branch_id: data.branchId || null,
+        vk_user_id: vk_user_id ?? null,
+      });
+
+      setApplicationNumber(application.application_number);
+      handleAction('SUBMIT_FORM', { ...context, practiceForm: { step: 1, data } });
+    } catch (error) {
+      setSnackbar(
+        <Snackbar
+          onClose={() => setSnackbar(null)}
+          onClosed={() => setSnackbar(null)}
+        >
+          {error instanceof Error ? error.message : 'Не удалось отправить заявку. Попробуйте позже.'}
+        </Snackbar>
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handlePracticeCancel = () => {
     handleAction('CANCEL_FORM');
+  };
+
+  /** Какие справочные данные нужны текущей панели. */
+  const getPanelDataState = () => {
+    switch (panelName) {
+      case 'ContactInfo':
+      case 'BranchList':
+      case 'BranchCard':
+      case 'PracticeForm':
+      case 'FormSuccess':
+        return branchesQuery;
+      case 'DocsList':
+      case 'DocDetail':
+        return documentsQuery;
+      case 'FAQ':
+        return faqQuery;
+      default:
+        return { isLoading: false, isError: false, refetch: () => undefined };
+    }
   };
 
   const renderPanel = () => {
@@ -99,7 +156,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
 
       case 'ContactInfo': {
         const branch = context.selectedBranchId
-          ? branchesData.find((b) => b.id === context.selectedBranchId) || null
+          ? branches.find((b) => b.id === context.selectedBranchId) || null
           : null;
         return (
           <ContactInfo
@@ -114,14 +171,14 @@ export const Home: FC<HomeProps> = ({ id }) => {
       case 'DocsList':
         return (
           <DocsList
-            documents={documentsData}
+            documents={documents}
             onBack={handleBack}
             onSelectDoc={handleSelectDoc}
           />
         );
 
       case 'DocDetail': {
-        const doc = documentsData.find((d) => d.id === context.selectedDocId);
+        const doc = documents.find((d) => d.id === context.selectedDocId);
         return doc ? (
           <DocDetail
             doc={doc}
@@ -129,7 +186,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
           />
         ) : (
           <DocsList
-            documents={documentsData}
+            documents={documents}
             onBack={handleBack}
             onSelectDoc={handleSelectDoc}
           />
@@ -139,14 +196,14 @@ export const Home: FC<HomeProps> = ({ id }) => {
       case 'BranchList':
         return (
           <BranchList
-            branches={branchesData}
+            branches={branches}
             onBack={handleBack}
             onSelectBranch={handleSelectBranch}
           />
         );
 
       case 'BranchCard': {
-        const selectedBranch = branchesData.find((b) => b.id === context.selectedBranchId);
+        const selectedBranch = branches.find((b) => b.id === context.selectedBranchId);
         return selectedBranch ? (
           <BranchCard
             branch={selectedBranch}
@@ -156,7 +213,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
           />
         ) : (
           <BranchList
-            branches={branchesData}
+            branches={branches}
             onBack={handleBack}
             onSelectBranch={handleSelectBranch}
           />
@@ -166,7 +223,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
       case 'PracticeForm':
         return (
           <PracticeForm
-            branches={branchesData}
+            branches={branches}
             initialBranchId={context.selectedBranchId}
             onSubmit={handlePracticeSubmit}
             onCancel={handlePracticeCancel}
@@ -184,7 +241,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
 
       case 'FormSuccess': {
         const formBranchId = context.practiceForm?.data?.branchId;
-        const formBranch = branchesData.find((b) => b.id === formBranchId);
+        const formBranch = branches.find((b) => b.id === formBranchId);
         const formEmail = formBranch?.email || 'hr@gazprom-transgaz-yugorsk.ru';
         return (
           <FormSuccess
@@ -196,7 +253,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
       }
 
       case 'FAQ':
-        return <FAQ faq={faqData} onBack={handleBack} />;
+        return <FAQ faq={faq} onBack={handleBack} />;
 
       case 'Requirements':
         return (
@@ -214,18 +271,18 @@ export const Home: FC<HomeProps> = ({ id }) => {
     }
   };
 
+  const renderContent = () => {
+    const dataState = getPanelDataState();
+    if (dataState.isLoading) return <CatalogSkeleton />;
+    if (dataState.isError) return <CatalogError onRetry={dataState.refetch} />;
+    return renderPanel();
+  };
+
   return (
     <Panel id={id}>
-      <PanelHeader
-        after={
-          <Button size="s" mode="tertiary" onClick={() => routeNavigator.push('/admin')}>
-            Админ
-          </Button>
-        }
-      >
-        Практика Газпром трансгаз Югорск
-      </PanelHeader>
-      <div className="panel-content">{renderPanel()}</div>
+      <PanelHeader>Практика Газпром трансгаз Югорск</PanelHeader>
+      <div className="panel-content">{renderContent()}</div>
+      {snackbar}
     </Panel>
   );
 };

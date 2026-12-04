@@ -29,13 +29,13 @@ export const FormSuccess: FC<FormSuccessProps> = ({ email, applicationNumber, on
           <h2 className="instructions-title">Что делать дальше:</h2>
           <ol className="instructions-list">
             <li>
-              Скопируйте данные вашей заявки (сохранены локально в приложении)
+              Ваша заявка сохранена в системе — дублировать её вручную не нужно
             </li>
             <li>
-              Отправьте письмо на email HR: <strong>{email}</strong>
+              Сохраните номер заявки: <strong>#{applicationNumber}</strong>
             </li>
             <li>
-              В теме письма укажите номер заявки: <strong>#{applicationNumber}</strong>
+              При необходимости свяжитесь с HR: <strong>{email}</strong>
             </li>
             <li>
               Ожидайте ответа от HR-специалиста
@@ -45,8 +45,7 @@ export const FormSuccess: FC<FormSuccessProps> = ({ email, applicationNumber, on
 
         <div className="success-note">
           <p className="note-text">
-            ⚠️ Данные заявки сохранены только на вашем устройстве. 
-            Обязательно отправьте их на email HR для официальной обработки.
+            ✅ Заявка зарегистрирована на сервере. Номер заявки понадобится при обращении к HR.
           </p>
         </div>
       </div>
