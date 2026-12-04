@@ -1,0 +1,30 @@
+.admin-login {
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-app-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+@media (min-width: 768px) {
+  .admin-filters {
+    flex-direction: row;
+    align-items: center;
+  }
+}

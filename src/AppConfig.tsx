@@ -2,11 +2,22 @@ import vkBridge, { parseURLSearchParamsForGetLaunchParams } from '@vkontakte/vk-
 import { useAdaptivity, useAppearance, useInsets } from '@vkontakte/vk-bridge-react';
 import { AdaptivityProvider, ConfigProvider, AppRoot } from '@vkontakte/vkui';
 import { RouterProvider } from '@vkontakte/vk-mini-apps-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@vkontakte/vkui/dist/vkui.css';
 
 import { transformVKBridgeAdaptivity } from './utils';
 import { router } from './routes';
 import { App } from './App';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 export const AppConfig = () => {
   const vkBridgeAppearance = useAppearance() || undefined;
@@ -23,9 +34,11 @@ export const AppConfig = () => {
     >
       <AdaptivityProvider {...adaptivity}>
         <AppRoot mode="full" safeAreaInsets={vkBridgeInsets}>
-          <RouterProvider router={router}>
-            <App />
-          </RouterProvider>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router}>
+              <App />
+            </RouterProvider>
+          </QueryClientProvider>
         </AppRoot>
       </AdaptivityProvider>
     </ConfigProvider>

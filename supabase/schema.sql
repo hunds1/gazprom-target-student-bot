@@ -189,7 +189,7 @@ for select to authenticated using (true);
 -- ------------------------------------------------------------
 -- Гранты (Supabase выдаёт их не всегда автоматически)
 -- ------------------------------------------------------------
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 
 grant select on public.branches, public.faq, public.documents to anon, authenticated;
 grant insert on public.practice_applications to anon, authenticated;
@@ -198,7 +198,13 @@ grant select, insert, update, delete on public.branches, public.faq, public.docu
 grant select, update, delete on public.practice_applications to authenticated;
 grant select on public.admins to authenticated;
 
-grant usage, select on all sequences in schema public to anon, authenticated;
+-- service_role: используется seed-скриптом (scripts/seed.mjs) и серверными
+-- операциями. Без этих грантов Supabase отвечает "permission denied for table".
+grant select, insert, update, delete on public.branches, public.faq, public.documents to service_role;
+grant select, insert, update, delete on public.practice_applications to service_role;
+grant select, insert, update, delete on public.admins to service_role;
+
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 
 -- ------------------------------------------------------------
 -- Служебная функция: выравнивает sequence после seed с явными id

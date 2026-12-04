@@ -13,6 +13,8 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@tanstack/react-query": "^5.108.4",
     "@vkontakte/icons": "^3.1.1",
     "@vkontakte/vk-bridge": "^3.0.2",
     "@vkontakte/vk-bridge-react": "^2.0.1",
@@ -30,6 +32,7 @@
     "@vitejs/plugin-legacy": "^8.0.2",
     "@vitejs/plugin-react": "^6.0.2",
     "@vkontakte/vk-miniapps-deploy": "^0.1.9",
+    "dotenv": "^18.0.10",
     "eruda": "^3.0.1",
     "esbuild": "^0.28.1",
     "eslint": "^8.55.0",

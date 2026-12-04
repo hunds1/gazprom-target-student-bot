@@ -2,7 +2,7 @@ import { useState, useEffect, ReactNode } from 'react';
 import { View, SplitLayout, SplitCol, ScreenSpinner } from '@vkontakte/vkui';
 import { useActiveVkuiLocation } from '@vkontakte/vk-mini-apps-router';
 
-import { Home } from './panels';
+import { Home, Admin } from './panels';
 import { DEFAULT_VIEW_PANELS } from './routes';
 
 export const App = () => {
@@ -18,6 +18,7 @@ export const App = () => {
       <SplitCol>
         <View activePanel={activePanel}>
           <Home id="home" />
+          <Admin id="admin" />
         </View>
       </SplitCol>
     </SplitLayout>

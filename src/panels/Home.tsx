@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
-import { Panel, PanelHeader } from '@vkontakte/vkui';
+import { Panel, PanelHeader, Button } from '@vkontakte/vkui';
 import { NavIdProps } from '@vkontakte/vkui';
+import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router';
 import vkBridge from '@vkontakte/vk-bridge';
 import './Home.css';
 
@@ -44,6 +45,7 @@ const sendVk = (method: string, params: Record<string, unknown>) => {
 };
 
 export const Home: FC<HomeProps> = ({ id }) => {
+  const routeNavigator = useRouteNavigator();
   const [state, setState] = useState<BotStateType>(BotState.MAIN_MENU);
   const [context, setContext] = useState<BotContext>({});
   const [applicationNumber, setApplicationNumber] = useState<string>('');
@@ -214,7 +216,15 @@ export const Home: FC<HomeProps> = ({ id }) => {
 
   return (
     <Panel id={id}>
-      <PanelHeader>Практика Газпром трансгаз Югорск</PanelHeader>
+      <PanelHeader
+        after={
+          <Button size="s" mode="tertiary" onClick={() => routeNavigator.push('/admin')}>
+            Админ
+          </Button>
+        }
+      >
+        Практика Газпром трансгаз Югорск
+      </PanelHeader>
       <div className="panel-content">{renderPanel()}</div>
     </Panel>
   );
