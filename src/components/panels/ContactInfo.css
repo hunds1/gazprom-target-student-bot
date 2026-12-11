@@ -92,6 +92,12 @@
   word-break: break-word;
 }
 
+/* Серый плейсхолдер для отсутствующих данных */
+.contact-placeholder {
+  color: #999;
+  font-style: italic;
+}
+
 .contact-button {
   align-self: flex-start;
   padding: 12px 20px;
@@ -151,6 +157,10 @@
   
   .section-text {
     color: #ccc;
+  }
+  
+  .contact-placeholder {
+    color: #888;
   }
   
   .contact-button.available {

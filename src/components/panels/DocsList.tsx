@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { Document } from '../../types';
 import './DocsList.css';
 
@@ -8,12 +8,39 @@ export interface DocsListProps {
   onSelectDoc: (docId: number) => void;
 }
 
+const CHECKLIST_STORAGE_KEY = 'user_docs_checklist';
+
+/** Загрузка личного чек-листа документов из localStorage. */
+function loadChecklist(): Set<number> {
+  try {
+    const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return new Set(parsed.filter((id): id is number => typeof id === 'number'));
+    }
+    return new Set();
+  } catch (error) {
+    console.error('Ошибка загрузки чек-листа документов:', error);
+    return new Set();
+  }
+}
+
 /**
- * Панель списка документов с чекбоксами
- * Чекбоксы сохраняются локально (без отправки на сервер)
+ * Панель списка документов с чекбоксами.
+ * Чекбоксы — личный чек-лист студента, сохраняется в localStorage
+ * по ключу 'user_docs_checklist' (не отправляется на сервер).
  */
 export const DocsList: FC<DocsListProps> = ({ documents, onBack, onSelectDoc }) => {
-  const [checkedDocs, setCheckedDocs] = useState<Set<number>>(new Set());
+  const [checkedDocs, setCheckedDocs] = useState<Set<number>>(loadChecklist);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(Array.from(checkedDocs)));
+    } catch (error) {
+      console.error('Ошибка сохранения чек-листа документов:', error);
+    }
+  }, [checkedDocs]);
 
   const toggleDoc = (docId: number) => {
     const newChecked = new Set(checkedDocs);

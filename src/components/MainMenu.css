@@ -27,6 +27,44 @@
   margin: 0;
 }
 
+/* Кнопки главного меню — по центру, в один столбик */
+.main-menu .quick-replies {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.main-menu .quick-reply-button {
+  width: 100%;
+  max-width: 380px;
+  justify-content: center;
+  text-align: center;
+}
+
+.main-menu .button-text {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+/* Временная кнопка входа в админку */
+.main-menu-admin-button {
+  align-self: center;
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  color: var(--vkui--color_text_link, #0055a5);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.main-menu-admin-button:hover {
+  background-color: var(--vkui--color_background_secondary, #f0f0f0);
+}
+
 /* Тёмная тема */
 @media (prefers-color-scheme: dark) {
   .main-menu {
@@ -39,6 +77,14 @@
   
   .main-menu-subtitle {
     color: #aaa;
+  }
+  
+  .main-menu-admin-button {
+    color: #4a9eff;
+  }
+  
+  .main-menu-admin-button:hover {
+    background-color: #3a3a3a;
   }
 }
 

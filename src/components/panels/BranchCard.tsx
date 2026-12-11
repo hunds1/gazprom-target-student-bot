@@ -31,7 +31,10 @@ function parseCoordinates(value: string | null): { lat: number; lon: number } | 
  * Показывает детальную информацию о филиале
  */
 export const BranchCard: FC<BranchCardProps> = ({ branch, onBack, onPractice, onContact }) => {
-  const formatValue = (value: string | null) => value || 'Уточняется';
+  const formatValue = (value: string | null) => value || 'Информация уточняется';
+  const phone = branch.phone?.trim() || '';
+  const email = branch.email?.trim() || '';
+  const hrContact = branch.hrContact?.trim() || '';
   const coordinates = parseCoordinates(branch.coordinates);
   const mapSearchUrl = `https://yandex.ru/maps/?text=${encodeURIComponent(branch.address)}`;
   const mapWidgetUrl = coordinates
@@ -57,6 +60,22 @@ export const BranchCard: FC<BranchCardProps> = ({ branch, onBack, onPractice, on
         <div className="branch-card-section">
           <h2 className="section-title">Адрес</h2>
           <p className="section-text">{branch.address}</p>
+        </div>
+
+        <div className="branch-card-section">
+          <h2 className="section-title">Контакты</h2>
+          <p className="section-text">
+            HR-специалист:{' '}
+            {hrContact || <span className="contact-placeholder">Информация уточняется</span>}
+          </p>
+          <p className="section-text">
+            Телефон:{' '}
+            {phone || <span className="contact-placeholder">Информация уточняется</span>}
+          </p>
+          <p className="section-text">
+            Email:{' '}
+            {email || <span className="contact-placeholder">Информация уточняется</span>}
+          </p>
         </div>
 
         <div className="branch-card-section">

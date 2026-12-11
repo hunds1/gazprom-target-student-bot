@@ -27,15 +27,29 @@ const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as ApplicationStatus[]).map((
   label: STATUS_LABELS[value],
 }));
 
+const yesNo = (value: boolean) => (value ? 'Да' : 'Нет');
+
 const toCsv = (rows: ApplicationRow[]): string => {
   const header = [
     'Номер',
     'ФИО',
+    'Совершеннолетний',
+    'Вуз',
+    'Уровень',
     'Курс',
+    'Форма обучения',
     'Направление',
+    'Вид практики',
+    'Рабочая профессия',
     'Начало',
     'Конец',
+    'Регион',
+    'Трассовый посёлок',
+    'Общежитие',
+    'Бюджет',
     'Филиал',
+    'Телефон',
+    'Email',
     'VK ID',
     'Статус',
     'Создана',
@@ -45,11 +59,23 @@ const toCsv = (rows: ApplicationRow[]): string => {
     [
       r.application_number,
       r.full_name,
+      yesNo(r.is_adult),
+      r.university,
+      r.education_level,
       r.course,
+      r.study_form,
       r.direction,
+      r.practice_type,
+      r.has_profession ? r.profession : '—',
       r.start_date,
       r.end_date,
+      r.region,
+      yesNo(r.ready_for_remote_village),
+      r.dormitory,
+      r.travel_budget,
       r.branch_id,
+      r.phone,
+      r.email,
       r.vk_user_id,
       STATUS_LABELS[r.status] ?? r.status,
       r.created_at,
@@ -142,7 +168,7 @@ export const ApplicationsAdmin = () => {
           <SimpleCell
             key={row.id}
             multiline
-            subtitle={`${row.application_number} · ${row.direction} · ${row.start_date} — ${row.end_date}`}
+            subtitle={`${row.application_number} · ${row.direction} · ${row.start_date ?? '—'} — ${row.end_date ?? '—'}`}
             after={
               <div className="admin-app-cell">
                 <Select

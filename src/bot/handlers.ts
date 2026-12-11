@@ -262,13 +262,12 @@ function handlePracticeForm(context: BotContext): HandlerResult {
   const form = context.practiceForm || { step: 1, data: {} };
   const step = form.step;
 
+  // 4 шага квиза согласно ТЗ заказчика
   const steps = [
-    { id: 'fullName', text: 'Введите ФИО', placeholder: 'Иванов Иван Иванович' },
-    { id: 'course', text: 'Укажите курс', placeholder: '1-6 или магистратура' },
-    { id: 'direction', text: 'Укажите направление подготовки', placeholder: 'Нефтегазовое дело' },
-    { id: 'startDate', text: 'Дата начала практики', placeholder: 'ДД.ММ.ГГГГ' },
-    { id: 'endDate', text: 'Дата окончания практики', placeholder: 'ДД.ММ.ГГГГ' },
-    { id: 'branchId', text: 'Выберите филиал', placeholder: 'Из списка' },
+    { id: 'personal', text: 'Личные данные' },
+    { id: 'education', text: 'Образование и практика' },
+    { id: 'location', text: 'Условия и локация' },
+    { id: 'contacts', text: 'Контакты' },
   ];
 
   const currentStep = steps[step - 1];

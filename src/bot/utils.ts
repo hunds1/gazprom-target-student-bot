@@ -263,10 +263,18 @@ export function validatePracticePeriod(
     return { valid: false, error: 'Дата окончания должна быть позже даты начала' };
   }
 
-  // Проверка минимальной длительности (4 недели = 28 дней)
-  const diffDays = Math.floor((endResult.parsed!.getTime() - startResult.parsed!.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 28) {
-    return { valid: false, error: 'Минимальная длительность практики - 4 недели' };
+  const diffDays = Math.floor(
+    (endResult.parsed!.getTime() - startResult.parsed!.getTime()) / (1000 * 60 * 60 * 24)
+  );
+
+  // Минимальная длительность — 2 недели
+  if (diffDays < 14) {
+    return { valid: false, error: 'Минимальная длительность практики — 2 недели' };
+  }
+
+  // Максимальная длительность — 1 месяц
+  if (diffDays > 31) {
+    return { valid: false, error: 'Максимальная длительность практики — 1 месяц' };
   }
 
   return { valid: true };
@@ -285,6 +293,149 @@ export function validateBranch(branchId: number): { valid: boolean; error?: stri
   const branch = branchesData.find(b => b.id === branchId);
   if (!branch) {
     return { valid: false, error: 'Филиал не найден' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация учебного заведения (вуз/колледж)
+ * @param value - строка с названием учебного заведения
+ */
+export function validateUniversity(value: string): { valid: boolean; error?: string } {
+  if (!value || value.trim().length === 0) {
+    return { valid: false, error: 'Укажите вуз или колледж' };
+  }
+
+  if (value.trim().length < 3) {
+    return { valid: false, error: 'Слишком короткое название учебного заведения' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация уровня подготовки
+ * @param value - одно из: Бакалавриат, Магистратура, Специалитет, СПО
+ */
+export function validateEducationLevel(value: string): { valid: boolean; error?: string } {
+  const allowed = ['Бакалавриат', 'Магистратура', 'Специалитет', 'СПО'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите уровень подготовки' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация формы обучения
+ * @param value - одно из: Очная, Заочная, Очно-заочная
+ */
+export function validateStudyForm(value: string): { valid: boolean; error?: string } {
+  const allowed = ['Очная', 'Заочная', 'Очно-заочная'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите форму обучения' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация вида практики
+ * @param value - одно из: Учебная, Производственная, Преддипломная
+ */
+export function validatePracticeType(value: string): { valid: boolean; error?: string } {
+  const allowed = ['Учебная', 'Производственная', 'Преддипломная'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите вид практики' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация рабочей профессии (когда «Есть рабочая профессия» = Да)
+ * @param value - строка с названием профессии
+ */
+export function validateProfession(value: string): { valid: boolean; error?: string } {
+  if (!value || value.trim().length === 0) {
+    return { valid: false, error: 'Укажите рабочую профессию' };
+  }
+
+  if (value.trim().length < 3) {
+    return { valid: false, error: 'Слишком короткое название профессии' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация желаемого региона
+ * @param value - одно из: ЯНАО, ХМАО, Свердловская область
+ */
+export function validateRegion(value: string): { valid: boolean; error?: string } {
+  const allowed = ['ЯНАО', 'ХМАО', 'Свердловская область'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите регион' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация варианта общежития
+ * @param value - одно из: «Готов к 2-3 местному», «Только одноместное»
+ */
+export function validateDormitory(value: string): { valid: boolean; error?: string } {
+  const allowed = ['Готов к 2-3 местному', 'Только одноместное'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите вариант общежития' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация допустимого бюджета на проезд
+ * @param value - одно из: До 10 тыс, 10-20 тыс, 20-35 тыс
+ */
+export function validateTravelBudget(value: string): { valid: boolean; error?: string } {
+  const allowed = ['До 10 тыс', '10-20 тыс', '20-35 тыс'];
+  if (!allowed.includes(value)) {
+    return { valid: false, error: 'Выберите бюджет на проезд' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация телефона
+ * @param value - строка с телефоном
+ */
+export function validatePhone(value: string): { valid: boolean; error?: string } {
+  if (!value || value.trim().length === 0) {
+    return { valid: false, error: 'Укажите телефон' };
+  }
+
+  const digits = value.replace(/\D/g, '');
+  if (digits.length < 10 || digits.length > 11) {
+    return { valid: false, error: 'Введите корректный номер телефона' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация email
+ * @param value - строка с email
+ */
+export function validateEmail(value: string): { valid: boolean; error?: string } {
+  if (!value || value.trim().length === 0) {
+    return { valid: false, error: 'Укажите email' };
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+    return { valid: false, error: 'Введите корректный email' };
   }
 
   return { valid: true };

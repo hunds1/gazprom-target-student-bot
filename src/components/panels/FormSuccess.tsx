@@ -16,8 +16,11 @@ export const FormSuccess: FC<FormSuccessProps> = ({ email, applicationNumber, on
     <div className="form-success">
       <div className="form-success-content">
         <div className="success-icon">✅</div>
-        <h1 className="success-title">Заявка сформирована!</h1>
-        
+        <h1 className="success-title">
+          {applicationNumber ? `Ваша заявка №${applicationNumber} принята!` : 'Ваша заявка принята!'}
+        </h1>
+        <p className="success-subtitle">Специалист HR свяжется с вами.</p>
+
         <div className="success-info">
           <div className="info-item">
             <span className="info-label">Номер заявки:</span>

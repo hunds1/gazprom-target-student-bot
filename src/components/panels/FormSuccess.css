@@ -30,6 +30,14 @@
   margin: 0;
 }
 
+.success-subtitle {
+  font-size: 15px;
+  color: #555;
+  text-align: center;
+  line-height: 1.4;
+  margin: -12px 0 0;
+}
+
 .success-info {
   display: flex;
   flex-direction: column;
@@ -129,6 +137,10 @@
   
   .success-title {
     color: #4a9eff;
+  }
+  
+  .success-subtitle {
+    color: #ccc;
   }
   
   .success-info {

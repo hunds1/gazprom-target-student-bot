@@ -84,6 +84,12 @@
   word-break: break-word;
 }
 
+/* Серый плейсхолдер для отсутствующих данных */
+.contact-placeholder {
+  color: #999;
+  font-style: italic;
+}
+
 .section-subtext {
   font-size: 13px;
   color: #777;
@@ -213,6 +219,10 @@
   
   .section-text {
     color: #ccc;
+  }
+  
+  .contact-placeholder {
+    color: #888;
   }
   
   .section-subtext {

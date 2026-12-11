@@ -1,5 +1,6 @@
 import { FC, ReactNode, useState } from 'react';
 import { Panel, PanelHeader, Snackbar } from '@vkontakte/vkui';
+import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router';
 import { NavIdProps } from '@vkontakte/vkui';
 import vkBridge, { parseURLSearchParamsForGetLaunchParams } from '@vkontakte/vk-bridge';
 import './Home.css';
@@ -43,6 +44,23 @@ const sendVk = (method: string, params: Record<string, unknown>) => {
   });
 };
 
+/**
+ * Извлекает читаемое сообщение из ошибки Supabase/PostgREST.
+ * PostgrestError — не instanceof Error, поэтому читаем его поля вручную,
+ * чтобы не терять реальную причину (например, отсутствующую колонку).
+ */
+const describeError = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null) {
+    const e = error as { message?: string; details?: string; hint?: string; code?: string };
+    const parts = [e.message, e.details, e.hint, e.code ? `код ${e.code}` : undefined].filter(
+      (part): part is string => Boolean(part)
+    );
+    if (parts.length > 0) return parts.join(' · ');
+  }
+  return 'Не удалось отправить заявку. Попробуйте позже.';
+};
+
 export const Home: FC<HomeProps> = ({ id }) => {
   const [state, setState] = useState<BotStateType>(BotState.MAIN_MENU);
   const [context, setContext] = useState<BotContext>({});
@@ -59,6 +77,12 @@ export const Home: FC<HomeProps> = ({ id }) => {
 
   const handlerResult = handleState(state, context);
   const panelName = handlerResult.panel;
+  const routeNavigator = useRouteNavigator();
+
+  /** Скрытый вход в админку (5 тапов по заголовку главного меню). */
+  const handleAdminTrigger = () => {
+    routeNavigator.push('/admin');
+  };
 
   /**
    * Единая точка перехода.
@@ -101,24 +125,43 @@ export const Home: FC<HomeProps> = ({ id }) => {
     try {
       const { vk_user_id } = parseURLSearchParamsForGetLaunchParams(window.location.search);
       const application = await applicationsApi.submitApplication({
+        // Шаг 1. Личные данные
+        is_adult: data.isAdult,
         full_name: data.fullName,
+        university: data.university || null,
+        education_level: data.educationLevel || null,
         course: data.course,
+        study_form: data.studyForm || null,
+        // Шаг 2. Образование и практика
         direction: data.direction,
-        start_date: data.startDate,
-        end_date: data.endDate,
+        practice_type: data.practiceType || null,
+        has_profession: data.hasProfession,
+        profession: data.hasProfession ? data.profession || null : null,
+        start_date: data.startDate || null,
+        end_date: data.endDate || null,
+        // Шаг 3. Условия и локация
+        region: data.region || null,
+        ready_for_remote_village: data.readyForRemoteVillage,
+        dormitory: data.dormitory || null,
+        travel_budget: data.travelBudget || null,
         branch_id: data.branchId || null,
+        // Шаг 4. Контакты
+        phone: data.phone || null,
+        email: data.email || null,
+        // Служебные
         vk_user_id: vk_user_id ?? null,
       });
 
       setApplicationNumber(application.application_number);
       handleAction('SUBMIT_FORM', { ...context, practiceForm: { step: 1, data } });
     } catch (error) {
+      console.error('Ошибка отправки заявки:', error);
       setSnackbar(
         <Snackbar
           onClose={() => setSnackbar(null)}
           onClosed={() => setSnackbar(null)}
         >
-          {error instanceof Error ? error.message : 'Не удалось отправить заявку. Попробуйте позже.'}
+          {describeError(error)}
         </Snackbar>
       );
     } finally {
@@ -152,7 +195,12 @@ export const Home: FC<HomeProps> = ({ id }) => {
   const renderPanel = () => {
     switch (panelName) {
       case 'MainMenu':
-        return <MainMenu onButtonClick={(action) => handleAction(action as BotActionType)} />;
+        return (
+          <MainMenu
+            onButtonClick={(action) => handleAction(action as BotActionType)}
+            onAdminTrigger={handleAdminTrigger}
+          />
+        );
 
       case 'ContactInfo': {
         const branch = context.selectedBranchId
@@ -267,7 +315,12 @@ export const Home: FC<HomeProps> = ({ id }) => {
         return <RemindersStub onBack={handleBack} />;
 
       default:
-        return <MainMenu onButtonClick={(action) => handleAction(action as BotActionType)} />;
+        return (
+          <MainMenu
+            onButtonClick={(action) => handleAction(action as BotActionType)}
+            onAdminTrigger={handleAdminTrigger}
+          />
+        );
     }
   };
 

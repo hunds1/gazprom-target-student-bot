@@ -13,7 +13,7 @@ export interface ContactInfoProps {
  * Панель контактов HR-специалиста
  * При branch === null показывает общий контакт (головной офис)
  */
-const NOT_SPECIFIED = 'Уточняется';
+const NOT_SPECIFIED = 'Информация уточняется';
 
 export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEmail }) => {
   const name = branch?.name || 'ООО "Газпром трансгаз Югорск"';
@@ -21,7 +21,8 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
   const address = branch?.address || 'г. Югорск, Ханты-Мансийский автономный округ';
   const phone = branch?.phone || null;
   const email = branch?.email || null;
-  const hrContact = branch?.hrContact || NOT_SPECIFIED;
+  const hrContact = branch?.hrContact?.trim() || '';
+  const isHrAvailable = hrContact.length > 0;
   const description = branch?.description || 'Центральный офис ООО «Газпром трансгаз Югорск». Город с развитой инфраструктурой.';
 
   const isPhoneAvailable = phone !== null && phone.trim().length > 0;
@@ -62,12 +63,20 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
 
         <div className="contact-info-section">
           <h3 className="section-heading">HR-специалист</h3>
-          <p className="section-text">{hrContact}</p>
+          {isHrAvailable ? (
+            <p className="section-text">{hrContact}</p>
+          ) : (
+            <p className="section-text contact-placeholder">{NOT_SPECIFIED}</p>
+          )}
         </div>
 
         <div className="contact-info-section">
           <h3 className="section-heading">Телефон</h3>
-          <p className="section-text">{phone || NOT_SPECIFIED}</p>
+          {isPhoneAvailable ? (
+            <p className="section-text">{phone}</p>
+          ) : (
+            <p className="section-text contact-placeholder">{NOT_SPECIFIED}</p>
+          )}
           <button
             className={`contact-button ${isPhoneAvailable ? 'available' : 'disabled'}`}
             onClick={handleCall}
@@ -79,7 +88,11 @@ export const ContactInfo: FC<ContactInfoProps> = ({ branch, onBack, onCall, onEm
 
         <div className="contact-info-section">
           <h3 className="section-heading">Email</h3>
-          <p className="section-text">{email || NOT_SPECIFIED}</p>
+          {isEmailAvailable ? (
+            <p className="section-text">{email}</p>
+          ) : (
+            <p className="section-text contact-placeholder">{NOT_SPECIFIED}</p>
+          )}
           <button
             className={`contact-button ${isEmailAvailable ? 'available' : 'disabled'}`}
             onClick={handleEmail}

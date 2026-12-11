@@ -3,6 +3,8 @@
  * Соответствуют документации в docs/01-structure.md
  */
 
+import type { PracticeFormData } from '../types';
+
 export const BotState = {
   // Главное меню
   MAIN_MENU: 'MAIN_MENU',
@@ -103,14 +105,7 @@ export interface BotContext {
   // Данные формы практики
   practiceForm?: {
     step: number;
-    data: {
-      fullName?: string;
-      course?: string;
-      direction?: string;
-      startDate?: string;
-      endDate?: string;
-      branchId?: number;
-    };
+    data: Partial<PracticeFormData>;
   };
   
   // Данные селектора филиалов

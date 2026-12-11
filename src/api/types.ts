@@ -67,12 +67,30 @@ export type ApplicationStatus = 'new' | 'in_progress' | 'approved' | 'rejected';
 export interface ApplicationRow {
   id: number;
   application_number: string;
+  // Шаг 1. Личные данные
+  is_adult: boolean;
   full_name: string;
+  university: string | null;
+  education_level: string | null;
   course: string;
+  study_form: string | null;
+  // Шаг 2. Образование и практика
   direction: string;
-  start_date: string;
-  end_date: string;
+  practice_type: string | null;
+  has_profession: boolean;
+  profession: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  // Шаг 3. Условия и локация
+  region: string | null;
+  ready_for_remote_village: boolean;
+  dormitory: string | null;
+  travel_budget: string | null;
   branch_id: number | null;
+  // Шаг 4. Контакты
+  phone: string | null;
+  email: string | null;
+  // Служебные
   vk_user_id: number | null;
   status: ApplicationStatus;
   created_at: string;

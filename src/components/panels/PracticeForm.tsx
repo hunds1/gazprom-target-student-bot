@@ -1,6 +1,16 @@
-import { FC } from 'react';
-import { Branch, PracticeFormData } from '../../types';
-import { usePracticeForm } from '../../hooks/usePracticeForm';
+import { FC, useState } from 'react';
+import {
+  Branch,
+  PracticeFormData,
+  EDUCATION_LEVELS,
+  STUDY_FORMS,
+  PRACTICE_TYPES,
+  REGIONS,
+  DORMITORY_OPTIONS,
+  TRAVEL_BUDGETS,
+  COURSES,
+} from '../../types';
+import { usePracticeForm, TOTAL_STEPS, PracticeFormField } from '../../hooks/usePracticeForm';
 import './PracticeForm.css';
 
 export interface PracticeFormProps {
@@ -11,9 +21,21 @@ export interface PracticeFormProps {
   onHome?: () => void;
 }
 
+interface RadioOption {
+  label: string;
+  value: string | boolean;
+}
+
+const STEP_TITLES = ['Личные данные', 'Образование и практика', 'Условия и локация', 'Контакты'];
+
+const YES_NO: RadioOption[] = [
+  { label: 'Да', value: true },
+  { label: 'Нет', value: false },
+];
+
 /**
- * Форма заявки на практику с использованием хука usePracticeForm
- * Обеспечивает валидацию, доступность и сохранение в localStorage
+ * 4-шаговый квиз (Wizard) заявки на практику.
+ * Индикатор прогресса: «Шаг X из 4». Пошаговая валидация и черновик в localStorage.
  */
 export const PracticeForm: FC<PracticeFormProps> = ({
   branches,
@@ -26,22 +48,90 @@ export const PracticeForm: FC<PracticeFormProps> = ({
     values,
     errors,
     touched,
-    isValid,
     setField,
     handleBlur,
     handleSubmit,
+    validateStep,
     reset,
   } = usePracticeForm({
     initial: initialBranchId ? { branchId: initialBranchId } : {},
     onSubmit,
   });
 
-  const handleFieldChange = (field: keyof PracticeFormData, value: string | number) => {
-    setField(field, value);
+  const [step, setStep] = useState(1);
+
+  const showError = (field: PracticeFormField) => Boolean(touched[field] && errors[field]);
+
+  const inputClass = (field: PracticeFormField) =>
+    `form-input ${showError(field) ? 'form-input--error' : ''}`;
+  const selectClass = (field: PracticeFormField) =>
+    `form-select ${showError(field) ? 'form-select--error' : ''}`;
+
+  const renderError = (field: PracticeFormField) =>
+    showError(field) ? (
+      <span id={`${field}-error`} className="form-error" role="alert">
+        {errors[field]}
+      </span>
+    ) : null;
+
+  const renderRadioGroup = (field: PracticeFormField, options: RadioOption[]) => (
+    <div className="radio-group" role="radiogroup" id={field}>
+      {options.map((option) => {
+        const selected = String(values[field]) === String(option.value);
+        return (
+          <button
+            key={String(option.value)}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            className={`radio-option ${selected ? 'radio-option--selected' : ''}`}
+            onClick={() => setField(field, option.value)}
+            onBlur={() => handleBlur(field)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderSelect = (
+    field: PracticeFormField,
+    placeholder: string,
+    options: readonly string[]
+  ) => (
+    <select
+      id={field}
+      className={selectClass(field)}
+      value={String(values[field] ?? '')}
+      onChange={(e) => setField(field, e.target.value)}
+      onBlur={() => handleBlur(field)}
+      aria-invalid={showError(field)}
+      aria-describedby={showError(field) ? `${field}-error` : undefined}
+    >
+      <option value="">{placeholder}</option>
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  );
+
+  const goNext = () => {
+    if (validateStep(step)) {
+      setStep((s) => Math.min(s + 1, TOTAL_STEPS));
+    }
   };
+
+  const goBack = () => setStep((s) => Math.max(s - 1, 1));
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (step < TOTAL_STEPS) {
+      goNext();
+      return;
+    }
     handleSubmit();
   };
 
@@ -55,157 +145,315 @@ export const PracticeForm: FC<PracticeFormProps> = ({
     onHome?.();
   };
 
+  const progress = (step / TOTAL_STEPS) * 100;
+
   return (
     <form className="practice-form" onSubmit={handleFormSubmit}>
-      <div className="form-field">
-        <label htmlFor="fullName" className="form-label">
-          ФИО
-        </label>
-        <input
-          id="fullName"
-          type="text"
-          className={`form-input ${touched.fullName && errors.fullName ? 'form-input--error' : ''}`}
-          placeholder="Иванов Иван Иванович"
-          value={values.fullName}
-          onChange={(e) => handleFieldChange('fullName', e.target.value)}
-          onBlur={() => handleBlur('fullName')}
-          aria-invalid={!!errors.fullName}
-          aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-        />
-        {touched.fullName && errors.fullName && (
-          <span id="fullName-error" className="form-error" role="alert">
-            {errors.fullName}
-          </span>
-        )}
+      <div className="wizard-header">
+        <div className="progress-bar">
+          <div className="progress-fill" style={{ width: `${progress}%` }} />
+        </div>
+        <div className="progress-text">
+          Шаг {step} из {TOTAL_STEPS}
+        </div>
+        <h2 className="wizard-step-title">
+          {step}. {STEP_TITLES[step - 1]}
+        </h2>
       </div>
 
-      <div className="form-field">
-        <label htmlFor="course" className="form-label">
-          Курс
-        </label>
-        <select
-          id="course"
-          className={`form-select ${touched.course && errors.course ? 'form-select--error' : ''}`}
-          value={values.course}
-          onChange={(e) => handleFieldChange('course', e.target.value)}
-          onBlur={() => handleBlur('course')}
-          aria-invalid={!!errors.course}
-          aria-describedby={errors.course ? 'course-error' : undefined}
-        >
-          <option value="">Выберите курс</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-          <option value="Магистратура_1">Магистратура 1 курс</option>
-          <option value="Магистратура_2">Магистратура 2 курс</option>
-        </select>
-        {touched.course && errors.course && (
-          <span id="course-error" className="form-error" role="alert">
-            {errors.course}
-          </span>
-        )}
-      </div>
+      <div className="wizard-body">
+        {step === 1 && (
+          <>
+            <div className="form-field">
+              <label className="form-label">Совершеннолетний?</label>
+              {renderRadioGroup('isAdult', YES_NO)}
+              {renderError('isAdult')}
+            </div>
 
-      <div className="form-field">
-        <label htmlFor="direction" className="form-label">
-          Направление подготовки
-        </label>
-        <input
-          id="direction"
-          type="text"
-          className={`form-input ${touched.direction && errors.direction ? 'form-input--error' : ''}`}
-          placeholder="Например: Нефтегазовое дело"
-          value={values.direction}
-          onChange={(e) => handleFieldChange('direction', e.target.value)}
-          onBlur={() => handleBlur('direction')}
-          aria-invalid={!!errors.direction}
-          aria-describedby={errors.direction ? 'direction-error' : undefined}
-        />
-        {touched.direction && errors.direction && (
-          <span id="direction-error" className="form-error" role="alert">
-            {errors.direction}
-          </span>
-        )}
-      </div>
+            <div className="form-field">
+              <label htmlFor="fullName" className="form-label">
+                ФИО
+              </label>
+              <input
+                id="fullName"
+                type="text"
+                className={inputClass('fullName')}
+                placeholder="Иванов Иван Иванович"
+                value={values.fullName}
+                onChange={(e) => setField('fullName', e.target.value)}
+                onBlur={() => handleBlur('fullName')}
+                aria-invalid={showError('fullName')}
+                aria-describedby={showError('fullName') ? 'fullName-error' : undefined}
+              />
+              {renderError('fullName')}
+            </div>
 
-      <div className="form-field">
-        <label htmlFor="startDate" className="form-label">
-          Дата начала практики
-        </label>
-        <input
-          id="startDate"
-          type="date"
-          className={`form-input ${touched.startDate && errors.startDate ? 'form-input--error' : ''}`}
-          value={values.startDate}
-          onChange={(e) => handleFieldChange('startDate', e.target.value)}
-          onBlur={() => handleBlur('startDate')}
-          aria-invalid={!!errors.startDate}
-          aria-describedby={errors.startDate ? 'startDate-error' : undefined}
-        />
-        {touched.startDate && errors.startDate && (
-          <span id="startDate-error" className="form-error" role="alert">
-            {errors.startDate}
-          </span>
-        )}
-      </div>
+            <div className="form-field">
+              <label htmlFor="university" className="form-label">
+                Вуз/колледж
+              </label>
+              <input
+                id="university"
+                type="text"
+                className={inputClass('university')}
+                placeholder="Например: УрФУ"
+                value={values.university}
+                onChange={(e) => setField('university', e.target.value)}
+                onBlur={() => handleBlur('university')}
+                aria-invalid={showError('university')}
+                aria-describedby={showError('university') ? 'university-error' : undefined}
+              />
+              {renderError('university')}
+            </div>
 
-      <div className="form-field">
-        <label htmlFor="endDate" className="form-label">
-          Дата окончания практики
-        </label>
-        <input
-          id="endDate"
-          type="date"
-          className={`form-input ${touched.endDate && errors.endDate ? 'form-input--error' : ''}`}
-          value={values.endDate}
-          onChange={(e) => handleFieldChange('endDate', e.target.value)}
-          onBlur={() => handleBlur('endDate')}
-          aria-invalid={!!errors.endDate}
-          aria-describedby={errors.endDate ? 'endDate-error' : undefined}
-        />
-        {touched.endDate && errors.endDate && (
-          <span id="endDate-error" className="form-error" role="alert">
-            {errors.endDate}
-          </span>
-        )}
-      </div>
+            <div className="form-field">
+              <label htmlFor="educationLevel" className="form-label">
+                Уровень подготовки
+              </label>
+              {renderSelect('educationLevel', 'Выберите уровень', EDUCATION_LEVELS)}
+              {renderError('educationLevel')}
+            </div>
 
-      <div className="form-field">
-        <label htmlFor="branchId" className="form-label">
-          Филиал
-        </label>
-        <select
-          id="branchId"
-          className={`form-select ${touched.branchId && errors.branchId ? 'form-select--error' : ''}`}
-          value={values.branchId || ''}
-          onChange={(e) => handleFieldChange('branchId', parseInt(e.target.value) || 0)}
-          onBlur={() => handleBlur('branchId')}
-          aria-invalid={!!errors.branchId}
-          aria-describedby={errors.branchId ? 'branchId-error' : undefined}
-        >
-          <option value="">Выберите филиал</option>
-          {branches.map((branch) => (
-            <option key={branch.id} value={branch.id}>
-              {branch.name} ({branch.region})
-            </option>
-          ))}
-        </select>
-        {touched.branchId && errors.branchId && (
-          <span id="branchId-error" className="form-error" role="alert">
-            {errors.branchId}
-          </span>
+            <div className="form-field">
+              <label htmlFor="course" className="form-label">
+                Курс
+              </label>
+              {renderSelect('course', 'Выберите курс', COURSES)}
+              {renderError('course')}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="studyForm" className="form-label">
+                Форма обучения
+              </label>
+              {renderSelect('studyForm', 'Выберите форму', STUDY_FORMS)}
+              {renderError('studyForm')}
+            </div>
+          </>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="form-field">
+              <label htmlFor="direction" className="form-label">
+                Направление подготовки
+              </label>
+              <input
+                id="direction"
+                type="text"
+                className={inputClass('direction')}
+                placeholder="Например: Нефтегазовое дело"
+                value={values.direction}
+                onChange={(e) => setField('direction', e.target.value)}
+                onBlur={() => handleBlur('direction')}
+                aria-invalid={showError('direction')}
+                aria-describedby={showError('direction') ? 'direction-error' : undefined}
+              />
+              {renderError('direction')}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="practiceType" className="form-label">
+                Вид практики
+              </label>
+              {renderSelect('practiceType', 'Выберите вид практики', PRACTICE_TYPES)}
+              {renderError('practiceType')}
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">Есть ли рабочая профессия?</label>
+              {renderRadioGroup('hasProfession', YES_NO)}
+              {renderError('hasProfession')}
+            </div>
+
+            {values.hasProfession && (
+              <div className="form-field">
+                <label htmlFor="profession" className="form-label">
+                  Рабочая профессия
+                </label>
+                <input
+                  id="profession"
+                  type="text"
+                  className={inputClass('profession')}
+                  placeholder="Например: Слесарь по КИПиА"
+                  value={values.profession}
+                  onChange={(e) => setField('profession', e.target.value)}
+                  onBlur={() => handleBlur('profession')}
+                  aria-invalid={showError('profession')}
+                  aria-describedby={showError('profession') ? 'profession-error' : undefined}
+                />
+                {renderError('profession')}
+              </div>
+            )}
+
+            <div className="form-field">
+              <label className="form-label">Период практики</label>
+              <div className="form-row">
+                <div className="form-row-item">
+                  <label htmlFor="startDate" className="form-sublabel">
+                    Дата начала
+                  </label>
+                  <input
+                    id="startDate"
+                    type="date"
+                    className={inputClass('startDate')}
+                    value={values.startDate}
+                    onChange={(e) => setField('startDate', e.target.value)}
+                    onBlur={() => handleBlur('startDate')}
+                    aria-invalid={showError('startDate')}
+                  />
+                </div>
+                <div className="form-row-item">
+                  <label htmlFor="endDate" className="form-sublabel">
+                    Дата окончания
+                  </label>
+                  <input
+                    id="endDate"
+                    type="date"
+                    className={inputClass('endDate')}
+                    value={values.endDate}
+                    onChange={(e) => setField('endDate', e.target.value)}
+                    onBlur={() => handleBlur('endDate')}
+                    aria-invalid={showError('endDate')}
+                  />
+                </div>
+              </div>
+              {(showError('startDate') || showError('endDate')) && (
+                <span className="form-error" role="alert">
+                  {errors.startDate || errors.endDate}
+                </span>
+              )}
+              <p className="form-hint">
+                Если точных дат нет, укажите ориентировочные (первое и последнее число месяца)
+              </p>
+            </div>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <div className="form-field">
+              <label htmlFor="region" className="form-label">
+                Желаемый регион
+              </label>
+              {renderSelect('region', 'Выберите регион', REGIONS)}
+              {renderError('region')}
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">Готовность к трассовому посёлку?</label>
+              {renderRadioGroup('readyForRemoteVillage', YES_NO)}
+              {renderError('readyForRemoteVillage')}
+            </div>
+
+            <div className="form-field">
+              <label className="form-label">Общежитие</label>
+              {renderRadioGroup(
+                'dormitory',
+                DORMITORY_OPTIONS.map((option) => ({ label: option, value: option }))
+              )}
+              {renderError('dormitory')}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="travelBudget" className="form-label">
+                Допустимый бюджет на проезд
+              </label>
+              {renderSelect('travelBudget', 'Выберите бюджет', TRAVEL_BUDGETS)}
+              {renderError('travelBudget')}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="branchId" className="form-label">
+                Желаемый филиал
+              </label>
+              <select
+                id="branchId"
+                className={selectClass('branchId')}
+                value={values.branchId || ''}
+                onChange={(e) => setField('branchId', parseInt(e.target.value) || 0)}
+                onBlur={() => handleBlur('branchId')}
+                aria-invalid={showError('branchId')}
+                aria-describedby={showError('branchId') ? 'branchId-error' : undefined}
+              >
+                <option value="">Выберите филиал</option>
+                {branches.map((branch) => (
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name} ({branch.region})
+                  </option>
+                ))}
+              </select>
+              {renderError('branchId')}
+            </div>
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <div className="form-field">
+              <label htmlFor="phone" className="form-label">
+                Телефон
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                className={inputClass('phone')}
+                placeholder="+7 (999) 123-45-67"
+                value={values.phone}
+                onChange={(e) => setField('phone', e.target.value)}
+                onBlur={() => handleBlur('phone')}
+                aria-invalid={showError('phone')}
+                aria-describedby={showError('phone') ? 'phone-error' : undefined}
+              />
+              {renderError('phone')}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="email" className="form-label">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className={inputClass('email')}
+                placeholder="ivanov@example.com"
+                value={values.email}
+                onChange={(e) => setField('email', e.target.value)}
+                onBlur={() => handleBlur('email')}
+                aria-invalid={showError('email')}
+                aria-describedby={showError('email') ? 'email-error' : undefined}
+              />
+              {renderError('email')}
+            </div>
+          </>
         )}
       </div>
 
       <div className="form-actions">
-        <button type="button" className="form-button form-button--secondary" onClick={handleCancel}>
+        <button
+          type="button"
+          className="form-button form-button--secondary"
+          onClick={handleCancel}
+        >
           Отмена
         </button>
-        <button type="submit" className="form-button form-button--primary" disabled={!isValid}>
-          Отправить заявку
+
+        {step > 1 && (
+          <button
+            type="button"
+            className="form-button form-button--secondary"
+            onClick={goBack}
+          >
+            Назад
+          </button>
+        )}
+
+        <button type="submit" className="form-button form-button--primary">
+          {step < TOTAL_STEPS ? 'Далее' : 'Отправить заявку'}
         </button>
       </div>
 
