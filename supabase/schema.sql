@@ -240,6 +240,13 @@ for select to authenticated using (true);
 grant usage on schema public to anon, authenticated, service_role;
 
 grant select on public.branches, public.faq, public.documents to anon, authenticated;
+
+-- ВАЖНО: anon получает на заявки ТОЛЬКО INSERT — и намеренно БЕЗ SELECT,
+-- чтобы анонимный пользователь не мог прочитать чужие персональные данные.
+-- Следствие: клиент не должен запрашивать вставленную строку
+-- (`.insert().select()` → `INSERT ... RETURNING`, который требует SELECT-грант).
+-- Иначе PostgREST отвечает: "permission denied for table practice_applications".
+-- См. src/api/applications.ts → submitApplication().
 grant insert on public.practice_applications to anon, authenticated;
 
 grant select, insert, update, delete on public.branches, public.faq, public.documents to authenticated;

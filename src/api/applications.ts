@@ -14,25 +14,38 @@ export function generateApplicationNumber(): string {
   return `ЗП-${y}${m}${d}-${rand}`;
 }
 
+/** Результат публичной отправки заявки (без чтения строки из БД). */
+export interface SubmitApplicationResult {
+  application_number: string;
+}
+
 /**
  * Отправка заявки на практику (публичная вставка — доступна анонимному пользователю).
  * Номер заявки генерируется автоматически.
+ *
+ * ВАЖНО: здесь СОЗНАТЕЛЬНО нет `.select().single()` после `insert`.
+ * Анонимная роль (`anon`) имеет на `practice_applications` только право INSERT
+ * (см. supabase/schema.sql), без SELECT — иначе любой смог бы прочитать чужие
+ * персональные данные. Между тем `.select()` превращает запрос в
+ * `INSERT ... RETURNING *`, а для RETURNING в PostgreSQL нужен ещё и SELECT-грант.
+ * Его отсутствие и вызывало ошибку
+ * «permission denied for table practice_applications».
+ * Поэтому номер заявки генерируем на клиенте и возвращаем его без чтения из БД.
  */
 export async function submitApplication(
   input: Omit<ApplicationInput, 'application_number'>
-): Promise<ApplicationRow> {
+): Promise<SubmitApplicationResult> {
+  const application_number = generateApplicationNumber();
   const payload = {
     ...input,
-    application_number: generateApplicationNumber(),
+    application_number,
     status: input.status ?? 'new',
   };
-  const { data, error } = await requireSupabase()
-    .from('practice_applications')
-    .insert(payload)
-    .select()
-    .single();
+
+  const { error } = await requireSupabase().from('practice_applications').insert(payload);
   if (error) throw error;
-  return data as ApplicationRow;
+
+  return { application_number };
 }
 
 /** Список заявок (только для авторизованного админа) */
