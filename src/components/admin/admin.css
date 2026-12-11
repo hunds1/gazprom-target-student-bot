@@ -22,6 +22,36 @@
   align-items: flex-end;
 }
 
+.admin-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--vkui--color_separator_primary);
+  padding-bottom: 6px;
+}
+
+.admin-detail-label {
+  color: var(--vkui--color_text_secondary);
+  flex: 0 0 auto;
+}
+
+.admin-detail-value {
+  text-align: right;
+  word-break: break-word;
+}
+
+.admin-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 @media (min-width: 768px) {
   .admin-filters {
     flex-direction: row;

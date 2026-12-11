@@ -6,7 +6,10 @@ export async function fetchFaq(): Promise<FaqRow[]> {
   const { data, error } = await requireSupabase()
     .from('faq')
     .select('*')
-    .order('sort_order', { ascending: true });
+    // Первичная сортировка по весу, вторичная — по id:
+    // гарантирует стабильный порядок, когда у вопросов одинаковый sort_order.
+    .order('sort_order', { ascending: true })
+    .order('id', { ascending: true });
   if (error) throw error;
   return (data ?? []) as FaqRow[];
 }

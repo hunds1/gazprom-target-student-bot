@@ -11,9 +11,14 @@ import {
   Select,
   Input,
   SimpleCell,
+  ModalRoot,
+  ModalPage,
+  ModalPageHeader,
+  PanelHeaderClose,
 } from '@vkontakte/vkui';
 import { applicationsApi } from '../../api';
 import type { ApplicationRow, ApplicationStatus } from '../../api/types';
+import { formatDateRu, formatDateTimeRu, exportApplicationsXlsx } from '../../utils';
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
   new: 'Новая',
@@ -29,78 +34,39 @@ const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as ApplicationStatus[]).map((
 
 const yesNo = (value: boolean) => (value ? 'Да' : 'Нет');
 
-const toCsv = (rows: ApplicationRow[]): string => {
-  const header = [
-    'Номер',
-    'ФИО',
-    'Совершеннолетний',
-    'Вуз',
-    'Уровень',
-    'Курс',
-    'Форма обучения',
-    'Направление',
-    'Вид практики',
-    'Рабочая профессия',
-    'Начало',
-    'Конец',
-    'Регион',
-    'Трассовый посёлок',
-    'Общежитие',
-    'Бюджет',
-    'Филиал',
-    'Телефон',
-    'Email',
-    'VK ID',
-    'Статус',
-    'Создана',
-  ];
-  const escape = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-  const lines = rows.map((r) =>
-    [
-      r.application_number,
-      r.full_name,
-      yesNo(r.is_adult),
-      r.university,
-      r.education_level,
-      r.course,
-      r.study_form,
-      r.direction,
-      r.practice_type,
-      r.has_profession ? r.profession : '—',
-      r.start_date,
-      r.end_date,
-      r.region,
-      yesNo(r.ready_for_remote_village),
-      r.dormitory,
-      r.travel_budget,
-      r.branch_id,
-      r.phone,
-      r.email,
-      r.vk_user_id,
-      STATUS_LABELS[r.status] ?? r.status,
-      r.created_at,
-    ]
-      .map(escape)
-      .join(';')
-  );
-  return [header.join(';'), ...lines].join('\n');
-};
-
-const downloadCsv = (rows: ApplicationRow[]) => {
-  const blob = new Blob(['\uFEFF' + toCsv(rows)], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `applications-${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
-};
+/** Поля карточки заявки в человекочитаемом виде. */
+const detailRows = (r: ApplicationRow): { label: string; value: string }[] => [
+  { label: 'Статус', value: STATUS_LABELS[r.status] ?? r.status },
+  { label: 'ФИО', value: r.full_name },
+  { label: 'Совершеннолетний', value: yesNo(r.is_adult) },
+  { label: 'Вуз/колледж', value: r.university ?? '—' },
+  { label: 'Уровень', value: r.education_level ?? '—' },
+  { label: 'Курс', value: r.course },
+  { label: 'Форма обучения', value: r.study_form ?? '—' },
+  { label: 'Направление', value: r.direction },
+  { label: 'Вид практики', value: r.practice_type ?? '—' },
+  { label: 'Рабочая профессия', value: r.has_profession ? r.profession ?? '—' : 'Нет' },
+  {
+    label: 'Период практики',
+    value: `${formatDateRu(r.start_date)} — ${formatDateRu(r.end_date)}`,
+  },
+  { label: 'Регион', value: r.region ?? '—' },
+  { label: 'Трассовый посёлок', value: yesNo(r.ready_for_remote_village) },
+  { label: 'Общежитие', value: r.dormitory ?? '—' },
+  { label: 'Бюджет на проезд', value: r.travel_budget ?? '—' },
+  { label: 'Филиал (ID)', value: r.branch_id != null ? String(r.branch_id) : '—' },
+  { label: 'Телефон', value: r.phone ?? '—' },
+  { label: 'Email', value: r.email ?? '—' },
+  { label: 'VK ID', value: r.vk_user_id != null ? String(r.vk_user_id) : '—' },
+  { label: 'Создана', value: formatDateTimeRu(r.created_at) },
+];
 
 /** Раздел админки: заявки на практику. */
 export const ApplicationsAdmin = () => {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<ApplicationStatus | 'all'>('all');
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<ApplicationRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['applications'],
@@ -132,6 +98,18 @@ export const ApplicationsAdmin = () => {
     });
   }, [data, statusFilter, search]);
 
+  const handleStatus = (row: ApplicationRow, status: ApplicationStatus) => {
+    statusMutation.mutate({ id: row.id, status });
+    setSelected(null);
+  };
+
+  const handleDelete = (row: ApplicationRow) => {
+    if (window.confirm('Удалить заявку?')) {
+      deleteMutation.mutate(row.id);
+      setSelected(null);
+    }
+  };
+
   if (isLoading) {
     return (
       <Div>
@@ -157,8 +135,8 @@ export const ApplicationsAdmin = () => {
           onChange={(e) => setStatusFilter(e.target.value as ApplicationStatus | 'all')}
           options={[{ value: 'all', label: 'Все статусы' }, ...STATUS_OPTIONS]}
         />
-        <Button mode="secondary" onClick={() => downloadCsv(filtered)}>
-          Экспорт CSV
+        <Button mode="secondary" onClick={() => exportApplicationsXlsx(filtered)}>
+          Экспорт Excel
         </Button>
       </Div>
       {filtered.length === 0 ? (
@@ -168,9 +146,10 @@ export const ApplicationsAdmin = () => {
           <SimpleCell
             key={row.id}
             multiline
-            subtitle={`${row.application_number} · ${row.direction} · ${row.start_date ?? '—'} — ${row.end_date ?? '—'}`}
+            onClick={() => setSelected(row)}
+            subtitle={`${row.application_number} · ${row.direction} · ${formatDateRu(row.start_date)} — ${formatDateRu(row.end_date)}`}
             after={
-              <div className="admin-app-cell">
+              <div className="admin-app-cell" onClick={(e) => e.stopPropagation()}>
                 <Select
                   value={row.status}
                   options={STATUS_OPTIONS}
@@ -178,12 +157,7 @@ export const ApplicationsAdmin = () => {
                     statusMutation.mutate({ id: row.id, status: e.target.value as ApplicationStatus })
                   }
                 />
-                <Button
-                  mode="tertiary"
-                  onClick={() => {
-                    if (window.confirm('Удалить заявку?')) deleteMutation.mutate(row.id);
-                  }}
-                >
+                <Button mode="tertiary" onClick={() => handleDelete(row)}>
                   Удалить
                 </Button>
               </div>
@@ -192,6 +166,48 @@ export const ApplicationsAdmin = () => {
             {row.full_name} · {row.course}
           </SimpleCell>
         ))
+      )}
+
+      {selected && (
+        <ModalRoot activeModal="application" onClose={() => setSelected(null)}>
+          <ModalPage
+            id="application"
+            dynamicContentHeight
+            header={
+              <ModalPageHeader before={<PanelHeaderClose onClick={() => setSelected(null)} />}>
+                Заявка {selected.application_number}
+              </ModalPageHeader>
+            }
+          >
+            <Div className="admin-detail">
+              {detailRows(selected).map(({ label, value }) => (
+                <div className="admin-detail-row" key={label}>
+                  <span className="admin-detail-label">{label}</span>
+                  <span className="admin-detail-value">{value}</span>
+                </div>
+              ))}
+            </Div>
+            <Div className="admin-detail-actions">
+              <Button size="m" mode="secondary" onClick={() => handleStatus(selected, 'in_progress')}>
+                В обработку
+              </Button>
+              <Button size="m" onClick={() => handleStatus(selected, 'approved')}>
+                Одобрить
+              </Button>
+              <Button size="m" mode="secondary" onClick={() => handleStatus(selected, 'rejected')}>
+                Отклонить
+              </Button>
+              <Button
+                size="m"
+                mode="secondary"
+                appearance="negative"
+                onClick={() => handleDelete(selected)}
+              >
+                Удалить
+              </Button>
+            </Div>
+          </ModalPage>
+        </ModalRoot>
       )}
     </Group>
   );

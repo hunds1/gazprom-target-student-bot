@@ -63,7 +63,10 @@ export const FaqAdmin = () => {
   });
 
   const startCreate = () => {
-    setForm(emptyForm);
+    // Новый вопрос получает sort_order больше максимального — встаёт в конец
+    // списка и не конфликтует с уже существующими вопросами.
+    const maxSortOrder = (data ?? []).reduce((max, item) => Math.max(max, item.sort_order), 0);
+    setForm({ ...emptyForm, sort_order: String(maxSortOrder + 10) });
     setEditingId('new');
   };
 
@@ -102,7 +105,7 @@ export const FaqAdmin = () => {
         <FormItem top="Ключевые слова (через запятую)">
           <Input value={form.keywords} onChange={(e) => setForm({ ...form, keywords: e.target.value })} />
         </FormItem>
-        <FormItem top="Порядок сортировки">
+        <FormItem top="Порядок сортировки (меньше — выше в списке)">
           <Input
             type="number"
             value={form.sort_order}

@@ -11,6 +11,7 @@ import {
   COURSES,
 } from '../../types';
 import { usePracticeForm, TOTAL_STEPS, PracticeFormField } from '../../hooks/usePracticeForm';
+import { isoToDisplayDate, displayDateToIso, maskDateInput } from '../../utils';
 import './PracticeForm.css';
 
 export interface PracticeFormProps {
@@ -59,6 +60,19 @@ export const PracticeForm: FC<PracticeFormProps> = ({
   });
 
   const [step, setStep] = useState(1);
+
+  // Отдельное состояние для текстового отображения дат в формате ДД.ММ.ГГГГ.
+  // В values даты хранятся как ISO (ГГГГ-ММ-ДД) — формат отправки в БД.
+  const [dateText, setDateText] = useState({
+    startDate: isoToDisplayDate(values.startDate),
+    endDate: isoToDisplayDate(values.endDate),
+  });
+
+  const handleDateChange = (field: 'startDate' | 'endDate', raw: string) => {
+    const masked = maskDateInput(raw);
+    setDateText((prev) => ({ ...prev, [field]: masked }));
+    setField(field, displayDateToIso(masked));
+  };
 
   const showError = (field: PracticeFormField) => Boolean(touched[field] && errors[field]);
 
@@ -137,11 +151,13 @@ export const PracticeForm: FC<PracticeFormProps> = ({
 
   const handleCancel = () => {
     reset();
+    setDateText({ startDate: '', endDate: '' });
     onCancel();
   };
 
   const handleHome = () => {
     reset();
+    setDateText({ startDate: '', endDate: '' });
     onHome?.();
   };
 
@@ -295,10 +311,13 @@ export const PracticeForm: FC<PracticeFormProps> = ({
                   </label>
                   <input
                     id="startDate"
-                    type="date"
+                    type="text"
+                    inputMode="numeric"
                     className={inputClass('startDate')}
-                    value={values.startDate}
-                    onChange={(e) => setField('startDate', e.target.value)}
+                    placeholder="ДД.ММ.ГГГГ"
+                    maxLength={10}
+                    value={dateText.startDate}
+                    onChange={(e) => handleDateChange('startDate', e.target.value)}
                     onBlur={() => handleBlur('startDate')}
                     aria-invalid={showError('startDate')}
                   />
@@ -309,10 +328,13 @@ export const PracticeForm: FC<PracticeFormProps> = ({
                   </label>
                   <input
                     id="endDate"
-                    type="date"
+                    type="text"
+                    inputMode="numeric"
                     className={inputClass('endDate')}
-                    value={values.endDate}
-                    onChange={(e) => setField('endDate', e.target.value)}
+                    placeholder="ДД.ММ.ГГГГ"
+                    maxLength={10}
+                    value={dateText.endDate}
+                    onChange={(e) => handleDateChange('endDate', e.target.value)}
                     onBlur={() => handleBlur('endDate')}
                     aria-invalid={showError('endDate')}
                   />
