@@ -315,12 +315,12 @@ export function validateUniversity(value: string): { valid: boolean; error?: str
 }
 
 /**
- * Валидация уровня подготовки
- * @param value - одно из: Бакалавриат, Магистратура, Специалитет, СПО
+ * Валидация уровня подготовки.
+ * Варианты ответа редактирует администратор (таблица survey_options),
+ * поэтому проверяем только обязательность заполнения.
  */
 export function validateEducationLevel(value: string): { valid: boolean; error?: string } {
-  const allowed = ['Бакалавриат', 'Магистратура', 'Специалитет', 'СПО'];
-  if (!allowed.includes(value)) {
+  if (!value || value.trim().length === 0) {
     return { valid: false, error: 'Выберите уровень подготовки' };
   }
 
@@ -328,12 +328,10 @@ export function validateEducationLevel(value: string): { valid: boolean; error?:
 }
 
 /**
- * Валидация формы обучения
- * @param value - одно из: Очная, Заочная, Очно-заочная
+ * Валидация формы обучения. Варианты ответа редактируются администратором.
  */
 export function validateStudyForm(value: string): { valid: boolean; error?: string } {
-  const allowed = ['Очная', 'Заочная', 'Очно-заочная'];
-  if (!allowed.includes(value)) {
+  if (!value || value.trim().length === 0) {
     return { valid: false, error: 'Выберите форму обучения' };
   }
 
@@ -341,12 +339,10 @@ export function validateStudyForm(value: string): { valid: boolean; error?: stri
 }
 
 /**
- * Валидация вида практики
- * @param value - одно из: Учебная, Производственная, Преддипломная
+ * Валидация вида практики. Варианты ответа редактируются администратором.
  */
 export function validatePracticeType(value: string): { valid: boolean; error?: string } {
-  const allowed = ['Учебная', 'Производственная', 'Преддипломная'];
-  if (!allowed.includes(value)) {
+  if (!value || value.trim().length === 0) {
     return { valid: false, error: 'Выберите вид практики' };
   }
 
@@ -370,12 +366,10 @@ export function validateProfession(value: string): { valid: boolean; error?: str
 }
 
 /**
- * Валидация желаемого региона
- * @param value - одно из: ЯНАО, ХМАО, Свердловская область
+ * Валидация желаемого региона. Варианты ответа редактируются администратором.
  */
 export function validateRegion(value: string): { valid: boolean; error?: string } {
-  const allowed = ['ЯНАО', 'ХМАО', 'Свердловская область'];
-  if (!allowed.includes(value)) {
+  if (!value || value.trim().length === 0) {
     return { valid: false, error: 'Выберите регион' };
   }
 
@@ -383,26 +377,42 @@ export function validateRegion(value: string): { valid: boolean; error?: string 
 }
 
 /**
- * Валидация варианта общежития
- * @param value - одно из: «Готов к 2-3 местному», «Только одноместное»
+ * Валидация варианта проживания (общежитие / своё жильё / съём).
+ * Варианты ответа редактируются администратором.
  */
 export function validateDormitory(value: string): { valid: boolean; error?: string } {
-  const allowed = ['Готов к 2-3 местному', 'Только одноместное'];
-  if (!allowed.includes(value)) {
-    return { valid: false, error: 'Выберите вариант общежития' };
+  if (!value || value.trim().length === 0) {
+    return { valid: false, error: 'Выберите вариант проживания' };
   }
 
   return { valid: true };
 }
 
 /**
- * Валидация допустимого бюджета на проезд
- * @param value - одно из: До 10 тыс, 10-20 тыс, 20-35 тыс
+ * Валидация допустимого бюджета на проезд.
+ * Варианты ответа редактируются администратором (в т.ч. «Другое»).
  */
 export function validateTravelBudget(value: string): { valid: boolean; error?: string } {
-  const allowed = ['До 10 тыс', '10-20 тыс', '20-35 тыс'];
-  if (!allowed.includes(value)) {
+  if (!value || value.trim().length === 0) {
     return { valid: false, error: 'Выберите бюджет на проезд' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Валидация своей суммы бюджета (когда выбран вариант «Другое»).
+ * @param value - строка с суммой
+ */
+export function validateTravelBudgetCustom(value: string): { valid: boolean; error?: string } {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return { valid: false, error: 'Укажите сумму' };
+  }
+
+  const amount = Number(trimmed.replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { valid: false, error: 'Введите корректную сумму' };
   }
 
   return { valid: true };

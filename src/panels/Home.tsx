@@ -23,7 +23,7 @@ import {
   RemindersStub,
 } from '../components/panels';
 import { CatalogSkeleton, CatalogError } from '../components/CatalogState';
-import { useBranches, useDocuments, useFaq } from '../hooks/useCatalog';
+import { useBranches, useDocuments, useFaq, useSurveyOptions } from '../hooks/useCatalog';
 import { applicationsApi } from '../api';
 import requirementsData from '../data/requirements.json';
 import { PracticeFormData } from '../types';
@@ -71,9 +71,11 @@ export const Home: FC<HomeProps> = ({ id }) => {
   const branchesQuery = useBranches();
   const documentsQuery = useDocuments();
   const faqQuery = useFaq();
+  const surveyOptionsQuery = useSurveyOptions();
   const { branches } = branchesQuery;
   const { documents } = documentsQuery;
   const { faq } = faqQuery;
+  const { options: surveyOptions } = surveyOptionsQuery;
 
   const handlerResult = handleState(state, context);
   const panelName = handlerResult.panel;
@@ -144,6 +146,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
         ready_for_remote_village: data.readyForRemoteVillage,
         dormitory: data.dormitory || null,
         travel_budget: data.travelBudget || null,
+        travel_budget_custom: data.travelBudgetCustom || null,
         branch_id: data.branchId || null,
         // Шаг 4. Контакты
         phone: data.phone || null,
@@ -273,6 +276,7 @@ export const Home: FC<HomeProps> = ({ id }) => {
           <PracticeForm
             branches={branches}
             initialBranchId={context.selectedBranchId}
+            surveyOptions={surveyOptions}
             onSubmit={handlePracticeSubmit}
             onCancel={handlePracticeCancel}
             onHome={handleBack}

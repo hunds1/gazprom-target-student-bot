@@ -14,6 +14,7 @@ import {
   validateRegion,
   validateDormitory,
   validateTravelBudget,
+  validateTravelBudgetCustom,
   validatePhone,
   validateEmail,
 } from '../bot/utils';
@@ -24,6 +25,11 @@ export type PracticeFormValue = string | number | boolean;
 export interface UsePracticeFormProps {
   initial?: Partial<PracticeFormData>;
   onSubmit: (data: PracticeFormData) => void;
+  /**
+   * Значения опции «свободный ввод» для бюджета на проезд (по умолчанию «Другое»).
+   * При выборе такого значения обязательным становится поле `travelBudgetCustom`.
+   */
+  customBudgetValues?: string[];
 }
 
 export interface UsePracticeFormReturn {
@@ -51,7 +57,7 @@ export const STEP_FIELDS: PracticeFormField[][] = [
   // Шаг 2. Образование и практика
   ['direction', 'practiceType', 'hasProfession', 'profession', 'startDate', 'endDate'],
   // Шаг 3. Условия и локация
-  ['region', 'readyForRemoteVillage', 'dormitory', 'travelBudget', 'branchId'],
+  ['region', 'readyForRemoteVillage', 'dormitory', 'travelBudget', 'travelBudgetCustom', 'branchId'],
   // Шаг 4. Контакты
   ['phone', 'email'],
 ];
@@ -76,6 +82,7 @@ const defaultValues: PracticeFormData = {
   readyForRemoteVillage: false,
   dormitory: '',
   travelBudget: '',
+  travelBudgetCustom: '',
   branchId: 0,
   // Шаг 4
   phone: '',
@@ -86,7 +93,11 @@ const defaultValues: PracticeFormData = {
  * Хук управления 4-шаговым квизом заявки на практику.
  * Обеспечивает валидацию полей, пошаговую валидацию и черновик в localStorage.
  */
-export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps): UsePracticeFormReturn {
+export function usePracticeForm({
+  initial = {},
+  onSubmit,
+  customBudgetValues = ['Другое'],
+}: UsePracticeFormProps): UsePracticeFormReturn {
   const initialValues = useMemo(() => ({ ...defaultValues, ...initial }), [initial]);
 
   const [values, setValues] = useState<PracticeFormData>(initialValues);
@@ -159,6 +170,14 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
           return result.valid ? undefined : result.error;
         }
 
+        case 'travelBudgetCustom': {
+          // Обязательность проверяется в collectErrors (только для варианта «Другое»);
+          // здесь валидируем лишь заполненное значение.
+          if (String(value).trim().length === 0) return undefined;
+          const result = validateTravelBudgetCustom(String(value));
+          return result.valid ? undefined : result.error;
+        }
+
         case 'branchId': {
           const result = validateBranch(Number(value));
           return result.valid ? undefined : result.error;
@@ -202,9 +221,19 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
         }
       }
 
+      // Своя сумма бюджета обязательна, если выбран вариант «свободного ввода».
+      if (fields.includes('travelBudget') || fields.includes('travelBudgetCustom')) {
+        if (
+          customBudgetValues.includes(values.travelBudget) &&
+          values.travelBudgetCustom.trim().length === 0
+        ) {
+          nextErrors.travelBudgetCustom = 'Укажите сумму';
+        }
+      }
+
       return nextErrors;
     },
-    [values, validateField]
+    [values, validateField, customBudgetValues]
   );
 
   const validateStep = useCallback(
@@ -234,26 +263,41 @@ export function usePracticeForm({ initial = {}, onSubmit }: UsePracticeFormProps
     [collectErrors]
   );
 
-  const setField = useCallback((field: PracticeFormField, value: PracticeFormValue) => {
-    setValues((prev) => {
-      const next = { ...prev, [field]: value } as PracticeFormData;
+  const setField = useCallback(
+    (field: PracticeFormField, value: PracticeFormValue) => {
+      setValues((prev) => {
+        const next = { ...prev, [field]: value } as PracticeFormData;
 
-      // Сброс условных полей
-      if (field === 'hasProfession' && value === false) {
-        next.profession = '';
-      }
+        // Сброс условных полей
+        if (field === 'hasProfession' && value === false) {
+          next.profession = '';
+        }
 
-      return next;
-    });
+        // Смена бюджета на обычный вариант сбрасывает свою сумму
+        if (field === 'travelBudget' && !customBudgetValues.includes(String(value))) {
+          next.travelBudgetCustom = '';
+        }
 
-    // Сбрасываем ошибку изменённого поля
-    setErrors((prev) => {
-      if (!(field in prev)) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  }, []);
+        return next;
+      });
+
+      // Сбрасываем ошибку изменённого поля (и связанной своей суммы)
+      setErrors((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        if (field in next) {
+          delete next[field];
+          changed = true;
+        }
+        if (field === 'travelBudget' && 'travelBudgetCustom' in next) {
+          delete next.travelBudgetCustom;
+          changed = true;
+        }
+        return changed ? next : prev;
+      });
+    },
+    [customBudgetValues]
+  );
 
   const handleBlur = useCallback(
     (field: PracticeFormField) => {

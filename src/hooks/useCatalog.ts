@@ -1,8 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { isSupabaseConfigured } from '../api/supabase';
-import { branchesApi, faqApi, documentsApi } from '../api';
+import { branchesApi, faqApi, documentsApi, surveyOptionsApi } from '../api';
 import { rowToBranch, rowToFaq, rowToDocument } from '../api/mappers';
-import type { Branch, Document, FaqItem } from '../types';
+import type { SurveyOptionRow } from '../api/types';
+import {
+  DEFAULT_SURVEY_OPTIONS,
+  type Branch,
+  type Document,
+  type FaqItem,
+  type SurveyOptionsMap,
+} from '../types';
 import branchesFallback from '../data/branches.json';
 import faqFallback from '../data/faq.json';
 import documentsFallback from '../data/documents.json';
@@ -27,6 +34,13 @@ export interface FaqQueryResult {
 
 export interface DocumentsQueryResult {
   documents: Document[];
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
+}
+
+export interface SurveyOptionsQueryResult {
+  options: SurveyOptionsMap;
   isLoading: boolean;
   isError: boolean;
   refetch: () => void;
@@ -91,6 +105,45 @@ export function useDocuments(): DocumentsQueryResult {
 
   return {
     documents: query.data ?? [],
+    isLoading: query.isLoading,
+    isError: query.isError,
+    refetch: () => {
+      void query.refetch();
+    },
+  };
+}
+
+/** Группировка строк survey_options по ключу вопроса. */
+function groupSurveyOptions(rows: SurveyOptionRow[]): SurveyOptionsMap {
+  const map: SurveyOptionsMap = {};
+  for (const row of rows) {
+    if (!map[row.question_key]) map[row.question_key] = [];
+    map[row.question_key].push({
+      label: row.label,
+      value: row.value,
+      allowsCustom: row.allows_custom,
+    });
+  }
+  return map;
+}
+
+/**
+ * Редактируемые опции списковых вопросов опроса.
+ * Supabase + фолбэк на DEFAULT_SURVEY_OPTIONS. Недостающие вопросы
+ * (если админ ещё не наполнил таблицу) берутся из значений по умолчанию.
+ */
+export function useSurveyOptions(): SurveyOptionsQueryResult {
+  const query = useQuery({
+    queryKey: ['catalog', 'survey-options'],
+    queryFn: async (): Promise<SurveyOptionsMap> => {
+      if (!isSupabaseConfigured) return DEFAULT_SURVEY_OPTIONS;
+      const rows = await surveyOptionsApi.fetchSurveyOptions();
+      return { ...DEFAULT_SURVEY_OPTIONS, ...groupSurveyOptions(rows) };
+    },
+  });
+
+  return {
+    options: query.data ?? DEFAULT_SURVEY_OPTIONS,
     isLoading: query.isLoading,
     isError: query.isError,
     refetch: () => {

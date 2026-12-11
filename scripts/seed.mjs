@@ -80,6 +80,32 @@ const mapDocument = (item, index) => ({
   sort_order: index,
 });
 
+// Начальные варианты ответа опроса. Дальше администратор редактирует их
+// через админ-панель → «Опрос».
+const SURVEY_OPTION_SEEDS = [
+  { question_key: 'educationLevel', label: 'Бакалавриат', value: 'Бакалавриат', sort_order: 10, allows_custom: false },
+  { question_key: 'educationLevel', label: 'Магистратура', value: 'Магистратура', sort_order: 20, allows_custom: false },
+  { question_key: 'educationLevel', label: 'Специалитет', value: 'Специалитет', sort_order: 30, allows_custom: false },
+  { question_key: 'educationLevel', label: 'СПО', value: 'СПО', sort_order: 40, allows_custom: false },
+  { question_key: 'studyForm', label: 'Очная', value: 'Очная', sort_order: 10, allows_custom: false },
+  { question_key: 'studyForm', label: 'Заочная', value: 'Заочная', sort_order: 20, allows_custom: false },
+  { question_key: 'studyForm', label: 'Очно-заочная', value: 'Очно-заочная', sort_order: 30, allows_custom: false },
+  { question_key: 'practiceType', label: 'Учебная', value: 'Учебная', sort_order: 10, allows_custom: false },
+  { question_key: 'practiceType', label: 'Производственная', value: 'Производственная', sort_order: 20, allows_custom: false },
+  { question_key: 'practiceType', label: 'Преддипломная', value: 'Преддипломная', sort_order: 30, allows_custom: false },
+  { question_key: 'region', label: 'ЯНАО', value: 'ЯНАО', sort_order: 10, allows_custom: false },
+  { question_key: 'region', label: 'ХМАО', value: 'ХМАО', sort_order: 20, allows_custom: false },
+  { question_key: 'region', label: 'Свердловская область', value: 'Свердловская область', sort_order: 30, allows_custom: false },
+  { question_key: 'dormitory', label: 'Готов к 2-3 местному', value: 'Готов к 2-3 местному', sort_order: 10, allows_custom: false },
+  { question_key: 'dormitory', label: 'Только одноместное', value: 'Только одноместное', sort_order: 20, allows_custom: false },
+  { question_key: 'dormitory', label: 'Свое жилье', value: 'Свое жилье', sort_order: 30, allows_custom: false },
+  { question_key: 'dormitory', label: 'Снимаю жилье', value: 'Снимаю жилье', sort_order: 40, allows_custom: false },
+  { question_key: 'travelBudget', label: 'До 10 тыс', value: 'До 10 тыс', sort_order: 10, allows_custom: false },
+  { question_key: 'travelBudget', label: '10-20 тыс', value: '10-20 тыс', sort_order: 20, allows_custom: false },
+  { question_key: 'travelBudget', label: '20-35 тыс', value: '20-35 тыс', sort_order: 30, allows_custom: false },
+  { question_key: 'travelBudget', label: 'Другое', value: 'Другое', sort_order: 40, allows_custom: true },
+];
+
 const upsertOrThrow = async (table, rows) => {
   if (rows.length === 0) {
     console.log(`  ${table}: нет данных, пропуск`);
@@ -115,6 +141,27 @@ const seedAdmins = async () => {
   console.log(`  admins: загружено ${rows.length} записей`);
 };
 
+const seedSurveyOptions = async () => {
+  const { count, error: countError } = await supabase
+    .from('survey_options')
+    .select('id', { count: 'exact', head: true });
+  if (countError) {
+    throw new Error(`survey_options: ${countError.message}`);
+  }
+
+  if (count && count > 0) {
+    console.log(`  survey_options: уже заполнено (${count}), пропуск`);
+    return;
+  }
+
+  const { error } = await supabase.from('survey_options').insert(SURVEY_OPTION_SEEDS);
+  if (error) {
+    throw new Error(`survey_options: ${error.message}`);
+  }
+
+  console.log(`  survey_options: загружено ${SURVEY_OPTION_SEEDS.length} записей`);
+};
+
 const resetSequences = async () => {
   const { error } = await supabase.rpc('reset_identity_sequences');
   if (error) {
@@ -140,6 +187,7 @@ const main = async () => {
   await upsertOrThrow('branches', branches.map(mapBranch));
   await upsertOrThrow('faq', faq.map(mapFaq));
   await upsertOrThrow('documents', documents.map(mapDocument));
+  await seedSurveyOptions();
   await seedAdmins();
   await resetSequences();
 

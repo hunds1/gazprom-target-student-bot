@@ -9,10 +9,11 @@ import {
   FaqAdmin,
   DocumentsAdmin,
   ApplicationsAdmin,
+  SurveyAdmin,
 } from '../components/admin';
 import '../components/admin/admin.css';
 
-type AdminTab = 'applications' | 'branches' | 'faq' | 'documents';
+type AdminTab = 'applications' | 'branches' | 'faq' | 'documents' | 'survey';
 
 /**
  * Панель администратора.
@@ -35,6 +36,8 @@ export const Admin = ({ id }: NavIdProps) => {
         return <FaqAdmin />;
       case 'documents':
         return <DocumentsAdmin />;
+      case 'survey':
+        return <SurveyAdmin />;
       case 'applications':
       default:
         return <ApplicationsAdmin />;
@@ -90,6 +93,9 @@ export const Admin = ({ id }: NavIdProps) => {
         </TabsItem>
         <TabsItem selected={tab === 'documents'} onClick={() => setTab('documents')}>
           Документы
+        </TabsItem>
+        <TabsItem selected={tab === 'survey'} onClick={() => setTab('survey')}>
+          Опрос
         </TabsItem>
       </Tabs>
       <Div>

@@ -1,13 +1,10 @@
-import { FC, useState } from 'react';
+import { FC, useMemo, useState } from 'react';
 import {
   Branch,
   PracticeFormData,
-  EDUCATION_LEVELS,
-  STUDY_FORMS,
-  PRACTICE_TYPES,
-  REGIONS,
-  DORMITORY_OPTIONS,
-  TRAVEL_BUDGETS,
+  SurveyOption,
+  SurveyOptionsMap,
+  DEFAULT_SURVEY_OPTIONS,
   COURSES,
 } from '../../types';
 import { usePracticeForm, TOTAL_STEPS, PracticeFormField } from '../../hooks/usePracticeForm';
@@ -20,6 +17,11 @@ export interface PracticeFormProps {
   onSubmit: (data: PracticeFormData) => void;
   onCancel: () => void;
   onHome?: () => void;
+  /**
+   * Редактируемые администратором варианты ответа списковых вопросов.
+   * Если не переданы — используются значения по умолчанию.
+   */
+  surveyOptions?: SurveyOptionsMap;
 }
 
 interface RadioOption {
@@ -44,7 +46,14 @@ export const PracticeForm: FC<PracticeFormProps> = ({
   onSubmit,
   onCancel,
   onHome,
+  surveyOptions = DEFAULT_SURVEY_OPTIONS,
 }) => {
+  /** Значения опций «свободный ввод» для бюджета (обычно «Другое»). */
+  const customBudgetValues = useMemo(
+    () => (surveyOptions.travelBudget ?? []).filter((o) => o.allowsCustom).map((o) => o.value),
+    [surveyOptions]
+  );
+
   const {
     values,
     errors,
@@ -57,9 +66,17 @@ export const PracticeForm: FC<PracticeFormProps> = ({
   } = usePracticeForm({
     initial: initialBranchId ? { branchId: initialBranchId } : {},
     onSubmit,
+    customBudgetValues,
   });
 
   const [step, setStep] = useState(1);
+
+  /** Показывать ли поле своей суммы (выбран вариант «Другое»). */
+  const selectedBudgetAllowsCustom = Boolean(
+    (surveyOptions.travelBudget ?? []).find(
+      (option) => option.value === values.travelBudget
+    )?.allowsCustom
+  );
 
   // Отдельное состояние для текстового отображения дат в формате ДД.ММ.ГГГГ.
   // В values даты хранятся как ISO (ГГГГ-ММ-ДД) — формат отправки в БД.
@@ -127,6 +144,30 @@ export const PracticeForm: FC<PracticeFormProps> = ({
       {options.map((option) => (
         <option key={option} value={option}>
           {option}
+        </option>
+      ))}
+    </select>
+  );
+
+  /** Селект со списком редактируемых опций (label/value). */
+  const renderOptionsSelect = (
+    field: PracticeFormField,
+    placeholder: string,
+    options: SurveyOption[]
+  ) => (
+    <select
+      id={field}
+      className={selectClass(field)}
+      value={String(values[field] ?? '')}
+      onChange={(e) => setField(field, e.target.value)}
+      onBlur={() => handleBlur(field)}
+      aria-invalid={showError(field)}
+      aria-describedby={showError(field) ? `${field}-error` : undefined}
+    >
+      <option value="">{placeholder}</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
         </option>
       ))}
     </select>
@@ -226,7 +267,11 @@ export const PracticeForm: FC<PracticeFormProps> = ({
               <label htmlFor="educationLevel" className="form-label">
                 Уровень подготовки
               </label>
-              {renderSelect('educationLevel', 'Выберите уровень', EDUCATION_LEVELS)}
+              {renderOptionsSelect(
+                'educationLevel',
+                'Выберите уровень',
+                surveyOptions.educationLevel ?? DEFAULT_SURVEY_OPTIONS.educationLevel
+              )}
               {renderError('educationLevel')}
             </div>
 
@@ -242,7 +287,11 @@ export const PracticeForm: FC<PracticeFormProps> = ({
               <label htmlFor="studyForm" className="form-label">
                 Форма обучения
               </label>
-              {renderSelect('studyForm', 'Выберите форму', STUDY_FORMS)}
+              {renderOptionsSelect(
+                'studyForm',
+                'Выберите форму',
+                surveyOptions.studyForm ?? DEFAULT_SURVEY_OPTIONS.studyForm
+              )}
               {renderError('studyForm')}
             </div>
           </>
@@ -272,7 +321,11 @@ export const PracticeForm: FC<PracticeFormProps> = ({
               <label htmlFor="practiceType" className="form-label">
                 Вид практики
               </label>
-              {renderSelect('practiceType', 'Выберите вид практики', PRACTICE_TYPES)}
+              {renderOptionsSelect(
+                'practiceType',
+                'Выберите вид практики',
+                surveyOptions.practiceType ?? DEFAULT_SURVEY_OPTIONS.practiceType
+              )}
               {renderError('practiceType')}
             </div>
 
@@ -358,7 +411,11 @@ export const PracticeForm: FC<PracticeFormProps> = ({
               <label htmlFor="region" className="form-label">
                 Желаемый регион
               </label>
-              {renderSelect('region', 'Выберите регион', REGIONS)}
+              {renderOptionsSelect(
+                'region',
+                'Выберите регион',
+                surveyOptions.region ?? DEFAULT_SURVEY_OPTIONS.region
+              )}
               {renderError('region')}
             </div>
 
@@ -369,10 +426,13 @@ export const PracticeForm: FC<PracticeFormProps> = ({
             </div>
 
             <div className="form-field">
-              <label className="form-label">Общежитие</label>
-              {renderRadioGroup(
+              <label htmlFor="dormitory" className="form-label">
+                Проживание
+              </label>
+              {renderOptionsSelect(
                 'dormitory',
-                DORMITORY_OPTIONS.map((option) => ({ label: option, value: option }))
+                'Выберите вариант',
+                surveyOptions.dormitory ?? DEFAULT_SURVEY_OPTIONS.dormitory
               )}
               {renderError('dormitory')}
             </div>
@@ -381,9 +441,36 @@ export const PracticeForm: FC<PracticeFormProps> = ({
               <label htmlFor="travelBudget" className="form-label">
                 Допустимый бюджет на проезд
               </label>
-              {renderSelect('travelBudget', 'Выберите бюджет', TRAVEL_BUDGETS)}
+              {renderOptionsSelect(
+                'travelBudget',
+                'Выберите бюджет',
+                surveyOptions.travelBudget ?? DEFAULT_SURVEY_OPTIONS.travelBudget
+              )}
               {renderError('travelBudget')}
             </div>
+
+            {selectedBudgetAllowsCustom && (
+              <div className="form-field">
+                <label htmlFor="travelBudgetCustom" className="form-label">
+                  Укажите сумму (₽)
+                </label>
+                <input
+                  id="travelBudgetCustom"
+                  type="text"
+                  inputMode="numeric"
+                  className={inputClass('travelBudgetCustom')}
+                  placeholder="Например: 15000"
+                  value={values.travelBudgetCustom}
+                  onChange={(e) => setField('travelBudgetCustom', e.target.value)}
+                  onBlur={() => handleBlur('travelBudgetCustom')}
+                  aria-invalid={showError('travelBudgetCustom')}
+                  aria-describedby={
+                    showError('travelBudgetCustom') ? 'travelBudgetCustom-error' : undefined
+                  }
+                />
+                {renderError('travelBudgetCustom')}
+              </div>
+            )}
 
             <div className="form-field">
               <label htmlFor="branchId" className="form-label">

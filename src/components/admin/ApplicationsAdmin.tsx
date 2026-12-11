@@ -53,7 +53,12 @@ const detailRows = (r: ApplicationRow): { label: string; value: string }[] => [
   { label: 'Регион', value: r.region ?? '—' },
   { label: 'Трассовый посёлок', value: yesNo(r.ready_for_remote_village) },
   { label: 'Общежитие', value: r.dormitory ?? '—' },
-  { label: 'Бюджет на проезд', value: r.travel_budget ?? '—' },
+  {
+    label: 'Бюджет на проезд',
+    value: r.travel_budget
+      ? `${r.travel_budget}${r.travel_budget_custom ? ` (${r.travel_budget_custom})` : ''}`
+      : '—',
+  },
   { label: 'Филиал (ID)', value: r.branch_id != null ? String(r.branch_id) : '—' },
   { label: 'Телефон', value: r.phone ?? '—' },
   { label: 'Email', value: r.email ?? '—' },

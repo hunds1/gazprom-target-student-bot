@@ -20,6 +20,7 @@ const validData: PracticeFormData = {
   readyForRemoteVillage: true,
   dormitory: 'Готов к 2-3 местному',
   travelBudget: 'До 10 тыс',
+  travelBudgetCustom: '',
   branchId: 1,
   phone: '+79991234567',
   email: 'ivanov@example.com',

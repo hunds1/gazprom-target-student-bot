@@ -86,6 +86,7 @@ export interface ApplicationRow {
   ready_for_remote_village: boolean;
   dormitory: string | null;
   travel_budget: string | null;
+  travel_budget_custom: string | null;
   branch_id: number | null;
   // Шаг 4. Контакты
   phone: string | null;
@@ -105,3 +106,23 @@ export interface AdminRow {
   name: string | null;
   created_at: string;
 }
+
+/**
+ * Строка таблицы `survey_options` — редактируемые варианты ответа
+ * списковых вопросов опроса (общежитие, бюджет и т.п.).
+ */
+export interface SurveyOptionRow {
+  id: number;
+  /** Ключ вопроса — совпадает с полем формы (educationLevel, dormitory, ...). */
+  question_key: string;
+  label: string;
+  value: string;
+  sort_order: number;
+  /** true — при выборе опции пользователь вводит своё значение. */
+  allows_custom: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type SurveyOptionInput = Omit<SurveyOptionRow, 'id' | 'created_at' | 'updated_at'>;
+export type SurveyOptionUpdate = Partial<SurveyOptionInput>;
